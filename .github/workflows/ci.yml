@@ -1,0 +1,58 @@
+name: test and deploy
+
+# Tests every push and pull request. On main, builds and publishes dist/ to GitHub Pages
+# (Settings → Pages → Source: GitHub Actions).
+# PERSONAL_TERMS (repo secret, optional): a regex of personal words. When set, the build fails if
+# the built site, the repo's files or any commit message match it. The list itself stays out of git.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: no personal data in the site, the repo or commit messages
+        env:
+          TERMS: ${{ secrets.PERSONAL_TERMS }}
+        run: |
+          if [ -z "$TERMS" ]; then echo "::warning::No PERSONAL_TERMS secret: the personal-data check was skipped."; exit 0; fi
+          found=$(grep -rliIE -- "$TERMS" dist || true)
+          if [ -n "$found" ]; then echo "::error::Personal data in the built site: $found"; exit 1; fi
+          found=$(grep -rliIE --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=dist -- "$TERMS" . || true)
+          if [ -n "$found" ]; then echo "::error::Personal data in the repo: $found"; exit 1; fi
+          if git log --all --format=%B | grep -qiE -- "$TERMS"; then echo "::error::Personal data in a commit message"; exit 1; fi
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

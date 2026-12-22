@@ -101,6 +101,8 @@ export function keep(raw: unknown, have: Records): Rec | null {
   }
 }
 
+const planLast = (r: Rec) => (r.del ? r.v : Math.max(r.v, (r as PlanRec).deadline));
+
 /** Take in records from the hub: the newest version of each id wins, whatever order they arrive in. */
 export function merge(records: Records, incoming: unknown[]): Records {
   const out = { ...records };
@@ -123,10 +125,15 @@ export function prune(records: Records, now: number): Records {
   for (const [id, r] of Object.entries(records)) {
     if (r.k === "entry") {
       if (keepIds.has(id) || (r as EntryRec).start > now - KEEP_ENTRY_MS) out[id] = r;
-    } else if (r.k === "plan" || r.k === "step") {
-      const last = r.k === "plan" && !r.del ? Math.max(r.v, (r as PlanRec).deadline) : r.v;
-      if (last > now - KEEP_PLAN_MS) out[id] = r;
-    } else out[id] = r;
+    } else if (r.k === "plan") {
+      if (planLast(r) > now - KEEP_PLAN_MS) out[id] = r;
+    } else if (r.k !== "step") out[id] = r;
+  }
+  // progress goes with its plan; progress on a plan not seen yet is kept while it's recent
+  for (const [id, r] of Object.entries(records)) {
+    if (r.k !== "step") continue;
+    const plan = r.del ? undefined : records[planRecId((r as StepRec).plan)];
+    if (plan ? !!out[plan.id] : r.v > now - KEEP_PLAN_MS) out[id] = r;
   }
   return out;
 }

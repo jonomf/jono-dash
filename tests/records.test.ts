@@ -92,3 +92,15 @@ test("the key only goes to an Apps Script /exec URL over https", () => {
   assert.notEqual(urlProblem("https://script.google.com/macros/s/abc/dev"), "");
   assert.notEqual(urlProblem("not a url"), "");
 });
+
+test("prune keeps a kept plan's progress whatever its version, and drops a dropped plan's", () => {
+  const now = la(12);
+  const recs = merge({}, [
+    { k: "plan", id: "backplan:p:new", v: 1, dev: "bp", name: "New", tz: "UTC", deadline: now + 86_400_000, state: "active", steps: [] },
+    { k: "plan", id: "backplan:p:old", v: 1, dev: "bp", name: "Old", tz: "UTC", deadline: now - 90 * 86_400_000, state: "closed", steps: [] },
+    { k: "step", id: "backplan:s:new/a", v: 2, dev: "bp", plan: "new", step: "a", status: "done" },
+    { k: "step", id: "backplan:s:old/a", v: now, dev: "bp", plan: "old", step: "a", status: "done" },
+    { k: "step", id: "backplan:s:unseen/a", v: now - 1000, dev: "bp", plan: "unseen", step: "a", status: "done" },
+  ]);
+  assert.deepEqual(Object.keys(prune(recs, now)).sort(), ["backplan:p:new", "backplan:s:new/a", "backplan:s:unseen/a"]);
+});

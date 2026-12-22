@@ -19,7 +19,7 @@ const chip = (s: string) => `<span class="st st-${esc(s)}">${esc(STATUS_LABEL[s 
 export const planTile: Tile = {
   id: "plan",
   title: "Plan",
-  blurb: "The Backplan plan under way",
+  blurb: "From Backplan",
   size: "normal",
   link: () => ({ href: BACKPLAN_URL, label: "Open Backplan" }),
   today: (ctx: TileContext) => {

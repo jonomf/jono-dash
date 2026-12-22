@@ -38,7 +38,7 @@ button,select,input{font:inherit;color:inherit}
 @media(prefers-reduced-motion:reduce){.sync.busy i{animation:none}}
 
 /* tiles */
-main{padding-block:clamp(18px,3vw,34px) 40px}
+main.wrap{padding-block:clamp(20px,3vw,36px) 28px}
 .tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(14px,2vw,24px);align-items:start}
 .tile{grid-column:span 3;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:clamp(16px,2vw,22px);display:flex;flex-direction:column}
 .tile.wide{grid-column:span 6}
@@ -104,5 +104,6 @@ dialog input{min-height:44px;border:1.5px solid var(--line);border-radius:var(--
 .result.ok{color:var(--good)}
 .result.bad{color:var(--warn)}
 .fine{font-size:14px;color:var(--mut);margin:0}
-footer{color:var(--mut);font-size:13px;padding:0 0 32px}
+footer{color:var(--mut);font-size:13px;padding-bottom:32px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tile.small{align-self:stretch}

@@ -14,7 +14,7 @@ import { hubClient } from "./hub/client.ts";
 import { problemText, testText, urlProblem } from "./hub/records.ts";
 import { TILES } from "./tiles/index.ts";
 import { arrange, esc, type TileContext } from "./tiles/registry.ts";
-import { ago, localZone, MIN } from "./time.ts";
+import { ago, localZone } from "./time.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
 const hub = hubClient();
@@ -61,8 +61,8 @@ function render() {
   const notice = $("#notice");
   notice.innerHTML = !v.connected
     ? `<div class="notice"><p>Connect the Now hub to fill the tiles. It's the same hub Now and Backplan use.</p><button class="btn primary" data-open-settings>Connect</button></div>`
-    : v.problem && v.lastSync && now - v.lastSync > 30 * MIN
-      ? `<div class="notice"><p>Showing what was last synced ${esc(ago(v.lastSync, now))}.</p></div>` : "";
+    : v.problem === "key"
+      ? `<div class="notice"><p>${esc(problemText("key"))}</p><button class="btn" data-open-settings>Settings</button></div>` : "";
 
   const ctx: TileContext = { records: v.records, now, tz, connected: v.connected, lastSync: v.lastSync, sheetUrl: v.sheetUrl };
   const tiles = arrange(TILES, order("jonodash:order"), order("jonodash:hidden"));
