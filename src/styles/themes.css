@@ -1,0 +1,24 @@
+/* Jono Dash themes: tokens only, plus a few motif rules. From Momma Dash's three options for Jono.
+   Tokens: --bg --ink --mut --line --panel --soft --accent --accent-2 --warn --good --gold --top --top-ink --top-mut
+   --on-accent --f-head --f-body --r --r-sm. Never put colours or font names in app.css. */
+
+/* ---------- Fog: San Francisco on a foggy morning. Fog greys, bay blue, one hit of International Orange. */
+html[data-theme=fog]{--f-head:"Archivo Variable",system-ui,sans-serif;--f-body:"Archivo Variable",system-ui,sans-serif;--r:10px;--r-sm:8px;--gold:#e8a33b;--good:#2f9e77}
+html[data-theme=fog][data-look=light]{color-scheme:light;--bg:#f4f6f7;--ink:#1b2227;--mut:#5d6870;--line:#dbe1e5;--panel:#ffffff;--soft:#e3eaef;--accent:#2f5d7c;--accent-2:#2f7fb8;--warn:#c0362c;--top:#e6ebee;--top-ink:#1b2227;--top-mut:#5d6870;--on-accent:#ffffff;--brand:#c0362c}
+html[data-theme=fog][data-look=dark]{color-scheme:dark;--bg:#0e161c;--ink:#e8edf0;--mut:#93a1ab;--line:#24323b;--panel:#15212a;--soft:#1c2b35;--accent:#7fb2d4;--accent-2:#6fb3e3;--warn:#ff6a55;--top:#121d25;--top-ink:#e8edf0;--top-mut:#93a1ab;--on-accent:#0e161c;--brand:#ff6a55}
+html[data-theme=fog] h1,html[data-theme=fog] h2{font-stretch:80%;font-weight:800;letter-spacing:-.01em}
+html[data-theme=fog] .top{border-bottom:4px solid var(--brand)}
+
+/* ---------- Panel: a synth front panel. Warm light-grey casing, black legends, four bright keys. */
+html[data-theme=panel]{--f-head:"Red Hat Display",system-ui,sans-serif;--f-body:"Red Hat Text",system-ui,sans-serif;--r:6px;--r-sm:4px;--gold:#f2c230;--good:#22a06b;--top:#121212;--top-ink:#f2f1ed;--top-mut:#b9b7b0}
+html[data-theme=panel][data-look=light]{color-scheme:light;--bg:#ecebe7;--ink:#121212;--mut:#5c5b57;--line:#d3d1cb;--panel:#f7f6f3;--soft:#dddbd4;--accent:#2463d6;--accent-2:#22a06b;--warn:#e4572e;--on-accent:#ffffff;--brand:#f2c230;--shadow:#cfcdc6}
+html[data-theme=panel][data-look=dark]{color-scheme:dark;--bg:#151515;--ink:#f2f1ed;--mut:#a3a29d;--line:#2c2c2c;--panel:#1e1e1e;--soft:#2a2a2a;--accent:#5b8cff;--accent-2:#22a06b;--warn:#ff7a52;--on-accent:#151515;--brand:#f2c230;--top:#000000;--shadow:transparent}
+html[data-theme=panel] h1,html[data-theme=panel] h2{font-weight:800;letter-spacing:-.025em}
+html[data-theme=panel] .tile{box-shadow:0 2px 0 var(--shadow)}
+html[data-theme=panel] .top .keys{display:flex}
+
+/* ---------- Canopy: a reading nook under redwoods. Evergreen header, paper pages, coral bookmarks, moss. */
+html[data-theme=canopy]{--f-head:"DM Serif Display",Georgia,serif;--f-body:"DM Sans Variable",system-ui,sans-serif;--r:16px;--r-sm:10px;--gold:#f2b544;--good:#52b788}
+html[data-theme=canopy][data-look=light]{color-scheme:light;--bg:#fbfaf6;--ink:#1d2a24;--mut:#5f6b64;--line:#e2e5dc;--panel:#f1f4ec;--soft:#e1eadb;--accent:#2d6a4f;--accent-2:#3a7ca5;--warn:#d9573a;--top:#173f33;--top-ink:#f3f6f1;--top-mut:#c9d8cf;--on-accent:#ffffff;--brand:#ff7a59}
+html[data-theme=canopy][data-look=dark]{color-scheme:dark;--bg:#0f1714;--ink:#e9eee8;--mut:#9fb0a6;--line:#24342d;--panel:#16211c;--soft:#1f2f28;--accent:#7cc4a0;--accent-2:#7fb7d9;--warn:#ff8a6b;--top:#0b2a20;--top-ink:#e9eee8;--top-mut:#9fb0a6;--on-accent:#0f1714;--brand:#ff8a6b}
+html[data-theme=canopy] h1,html[data-theme=canopy] h2{font-weight:400;letter-spacing:-.01em}
