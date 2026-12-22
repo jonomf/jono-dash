@@ -1,0 +1,197 @@
+// The Now hub, as Jono Dash reads it: pure logic only (no fetch, no storage, no clock).
+// The contract is hub/PROTOCOL.md in the now-widget repo. Adapted from Backplan's hub.ts.
+//
+// Jono Dash only reads. It keeps `act` (name, emoji, colour, group), `entry` (act, start, extras,
+// title, plan), `plan` and `step` records. Everything else in the log (links, moments, diary days,
+// trackers…) is skipped and never stored.
+
+export type StepStatus = "todo" | "doing" | "paused" | "done" | "skipped";
+const STATUSES: readonly string[] = ["todo", "doing", "paused", "done", "skipped"];
+
+export interface Rec { k: string; id: string; v: number; dev: string; del?: boolean }
+export interface ActRec extends Rec { k: "act"; name: string; emoji: string; color: number | null; group: string; parents?: string[] }
+/** An entry runs until the next one starts. `act` "idle" is doing nothing. */
+export interface EntryRec extends Rec { k: "entry"; act: string; start: number; extras: string[]; title: string | null; plan?: string }
+export interface PlanStep { key: string; title: string; start: number; end: number; kind: string; who: string[] }
+export interface PlanRec extends Rec { k: "plan"; name: string; tz: string; deadline: number; state: "active" | "closed"; steps: PlanStep[] }
+export interface StepRec extends Rec { k: "step"; plan: string; step: string; status: StepStatus; started: number | null; ended: number | null; entry: string | null }
+export type Records = Record<string, Rec>;
+
+export interface HubState {
+  /** the last row read, and the epoch it belongs to */
+  since: number;
+  epoch: number;
+  /** newest version of each record kept */
+  records: Records;
+}
+export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {} });
+
+export const PAGE = 500;
+export const planRecId = (planId: string) => `backplan:p:${planId}`;
+export const stepRecId = (planId: string, key: string) => `backplan:s:${planId}/${key}`;
+
+/** Entries kept whatever their age, newest first: enough for "the last few" and what's on. */
+export const KEEP_ENTRIES = 12;
+/** Older entries than this are dropped (today's totals need at most a day and a bit). */
+export const KEEP_ENTRY_MS = 3 * 24 * 60 * 60_000;
+/** Plans and progress this long past are dropped. */
+export const KEEP_PLAN_MS = 60 * 24 * 60 * 60_000;
+
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const strs = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
+type Obj = Record<string, any>;
+
+// ---------------------------------------------------------------- merging
+
+/** The higher `v` wins; on a tie, the higher `dev`. */
+export function newer(a: Rec, b: Rec | undefined): boolean {
+  return !b || (a.v !== b.v ? a.v > b.v : a.dev > b.dev);
+}
+
+/** What to keep of a record from the log: null when it's of no use here. */
+export function keep(raw: unknown, have: Records): Rec | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Obj;
+  if (typeof r.id !== "string" || !isNum(r.v) || typeof r.k !== "string") return null;
+  const base: Rec = { k: r.k, id: r.id, v: r.v, dev: String(r.dev ?? "") };
+  switch (r.k) {
+    case "act": {
+      if (r.del) return { ...base, del: true };
+      const a: ActRec = {
+        ...base, k: "act", name: String(r.name ?? ""), emoji: String(r.emoji ?? ""),
+        color: isNum(r.color) ? r.color : null, group: typeof r.group === "string" ? r.group.trim() : "",
+      };
+      if (Array.isArray(r.parents)) a.parents = strs(r.parents);
+      return a;
+    }
+    case "entry": {
+      if (r.del) {
+        // a deleted entry keeps its start, so the newest few can still be told apart
+        const had = have[r.id] as EntryRec | undefined;
+        return had ? ({ ...base, del: true, start: had.start } as Rec) : null;
+      }
+      if (!isNum(r.start)) return null;
+      const e: EntryRec = {
+        ...base, k: "entry", act: typeof r.act === "string" ? r.act : "idle", start: r.start,
+        extras: strs(r.extras), title: typeof r.title === "string" && r.title.trim() ? r.title : null,
+      };
+      if (typeof r.plan === "string") e.plan = r.plan;
+      return e;
+    }
+    case "plan": {
+      if (r.del) return { ...base, del: true };
+      if (!Array.isArray(r.steps) || !isNum(r.deadline)) return null;
+      const steps: PlanStep[] = r.steps.filter((s: Obj) => s && typeof s.key === "string" && isNum(s.start) && isNum(s.end))
+        .map((s: Obj) => ({ key: s.key, title: String(s.title ?? ""), start: s.start, end: s.end, kind: String(s.kind ?? "task"), who: strs(s.who) }));
+      return {
+        ...base, k: "plan", name: String(r.name ?? "Plan"), tz: typeof r.tz === "string" ? r.tz : "UTC", deadline: r.deadline,
+        state: r.state === "closed" ? "closed" : "active", steps,
+      } as PlanRec;
+    }
+    case "step": {
+      if (r.del) return { ...base, del: true };
+      if (typeof r.plan !== "string" || typeof r.step !== "string") return null;
+      return {
+        ...base, k: "step", plan: r.plan, step: r.step, status: (STATUSES.includes(r.status) ? r.status : "todo") as StepStatus,
+        started: isNum(r.started) ? r.started : null, ended: isNum(r.ended) ? r.ended : null, entry: typeof r.entry === "string" ? r.entry : null,
+      } as StepRec;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Take in records from the hub: the newest version of each id wins, whatever order they arrive in. */
+export function merge(records: Records, incoming: unknown[]): Records {
+  const out = { ...records };
+  for (const raw of incoming) {
+    const r = keep(raw, out);
+    if (r && newer(r, out[r.id])) out[r.id] = r;
+  }
+  return out;
+}
+
+/**
+ * Drop what the dashboard will never show, so the browser's storage stays small: entries older
+ * than a few days (the newest few are always kept, deleted ones count), and plans long past.
+ */
+export function prune(records: Records, now: number): Records {
+  const entries = Object.values(records).filter((r): r is EntryRec => r.k === "entry")
+    .sort((a, b) => b.start - a.start || (b.id > a.id ? 1 : -1));
+  const keepIds = new Set(entries.slice(0, KEEP_ENTRIES).map((e) => e.id));
+  const out: Records = {};
+  for (const [id, r] of Object.entries(records)) {
+    if (r.k === "entry") {
+      if (keepIds.has(id) || (r as EntryRec).start > now - KEEP_ENTRY_MS) out[id] = r;
+    } else if (r.k === "plan" || r.k === "step") {
+      const last = r.k === "plan" && !r.del ? Math.max(r.v, (r as PlanRec).deadline) : r.v;
+      if (last > now - KEEP_PLAN_MS) out[id] = r;
+    } else out[id] = r;
+  }
+  return out;
+}
+
+export interface Request { key: string; dev: string; push: Rec[]; since: number; limit: number; epoch: number }
+export interface Reply { ok: boolean; error?: string; seq?: number; last?: number; more?: boolean; changes?: unknown[]; epoch?: number; sheetUrl?: string }
+
+/** The next read. Jono Dash never pushes. */
+export function nextRequest(st: HubState, key: string, dev: string): Request {
+  return { key, dev, push: [], since: st.since, limit: PAGE, epoch: st.epoch };
+}
+
+/**
+ * Take in a good reply. The cursor and epoch are stored together: if the epoch moved on, the hub
+ * already answered from the start of its new log, and reading a record again changes nothing.
+ */
+export function applyReply(st: HubState, reply: Reply): HubState {
+  return {
+    records: merge(st.records, reply.changes ?? []),
+    since: isNum(reply.seq) ? reply.seq : st.since,
+    epoch: isNum(reply.epoch) ? reply.epoch : st.epoch,
+  };
+}
+
+// ---------------------------------------------------------------- plain words
+
+export type Problem = "key" | "busy" | "offline" | "network" | "not-hub" | "update" | "hub";
+
+export function problemOf(error: string): Problem {
+  if (/wrong key/i.test(error)) return "key";
+  if (/^busy/i.test(error)) return "busy";
+  if (/update this app/i.test(error)) return "update";
+  return "hub";
+}
+
+/** One calm line. Never includes the URL, the key or what the hub said. */
+export function problemText(p: Problem): string {
+  switch (p) {
+    case "key": return "The hub didn't accept the key. Check it in Settings.";
+    case "busy": return "The hub is busy. Trying again shortly.";
+    case "offline": return "Offline. Showing what was last synced.";
+    case "network": return "Can't reach the hub. Showing what was last synced.";
+    case "not-hub": return "The address in Settings answered, but it isn't the Now hub.";
+    case "update": return "The hub needs a newer version of this app. Reload the page.";
+    case "hub": return "The hub had a problem. Trying again shortly.";
+  }
+}
+
+export function testText(p: Problem | null): { ok: boolean; text: string } {
+  switch (p) {
+    case null: return { ok: true, text: "Reached the hub, and it accepted the key." };
+    case "key": return { ok: false, text: "Reached the hub, but the key is wrong. Copy it again from Now's Settings, Hub." };
+    case "busy": return { ok: true, text: "Reached the hub, and it accepted the key. It's busy right now, so the first sync may take a minute." };
+    case "offline": return { ok: false, text: "Could not reach the hub: this device is offline." };
+    case "not-hub": return { ok: false, text: "Something answered, but it isn't the hub. The URL should end in /exec." };
+    case "network": return { ok: false, text: "Could not reach the hub. Check the URL (it ends in /exec) and that the web app's access is set to Anyone." };
+    default: return { ok: false, text: problemText(p) };
+  }
+}
+
+/** The key only ever goes to a Google Apps Script web app over https. Returns what's wrong, or "". */
+export function urlProblem(url: string): string {
+  let u: URL;
+  try { u = new URL(url); } catch { return "That isn't a web address."; }
+  if (u.protocol !== "https:" || u.hostname !== "script.google.com" || u.port || u.username) return "The hub's URL starts with https://script.google.com/.";
+  if (!/\/exec$/.test(u.pathname)) return "The hub's URL ends in /exec.";
+  return "";
+}
