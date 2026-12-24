@@ -10,14 +10,16 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "./styles/themes.css";
 import "./styles/app.css";
 
+import { desktopFetch, invoke, isDesktop, type DesktopSettings } from "./desktop.ts";
 import { hubClient } from "./hub/client.ts";
+import { RingView } from "./ring/ring.ts";
 import { problemText, testText, urlProblem } from "./hub/records.ts";
 import { TILES } from "./tiles/index.ts";
 import { arrange, esc, type TileContext } from "./tiles/registry.ts";
 import { ago, localZone } from "./time.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
-const hub = hubClient();
+const hub = hubClient(desktopFetch());
 const root = document.documentElement;
 
 // ---------------------------------------------------------------- theme and look
@@ -84,6 +86,17 @@ document.addEventListener("click", (e) => {
 });
 $("#sync").addEventListener("click", () => (hub.view().connected ? hub.sync() : openSettings()));
 
+// ---------------------------------------------------------------- the doing ring, over the dashboard
+const ring = new RingView(document.body, { hub, standalone: false, onClose: () => { if (location.hash === "#ring") history.replaceState(null, "", location.pathname + location.search); } });
+$("#doing").addEventListener("click", () => ring.open());
+document.addEventListener("keydown", (e) => {
+  if (ring.isOpen || dlg.open || e.ctrlKey || e.altKey || e.metaKey) return;
+  const t = e.target as HTMLElement;
+  if (t.closest("input, textarea, select, [contenteditable]")) return;
+  if (e.key === "n" || e.key === "N") { e.preventDefault(); ring.open(); }
+});
+if (location.hash === "#ring") queueMicrotask(() => ring.open());
+
 // ---------------------------------------------------------------- settings
 const dlg = $<HTMLDialogElement>("#settings");
 const urlIn = $<HTMLInputElement>("#hubUrl");
@@ -100,6 +113,47 @@ function openSettings() {
   $("#forget").hidden = !c;
   say("", null);
   dlg.showModal();
+  if (isDesktop()) loadDesktop();
+}
+
+// the laptop app: its global shortcut and starting with the computer
+const shortcutIn = $<HTMLInputElement>("#shortcut");
+const autostartIn = $<HTMLInputElement>("#autostart");
+function desktopNote(d: DesktopSettings) {
+  $("#shortcutNote").innerHTML = (d.shortcutProblem ? `<b>${esc(d.shortcutProblem)}</b> ` : "")
+    + `Or bind this command to a key in KDE System Settings → Keyboard → Shortcuts: <code>${esc(d.ringCommand)}</code>`;
+}
+async function loadDesktop() {
+  $("#desktopSettings").hidden = false;
+  try {
+    const d = await invoke<DesktopSettings>("desktop_settings");
+    shortcutIn.value = d.shortcut;
+    autostartIn.checked = d.autostart;
+    desktopNote(d);
+  } catch { $("#shortcutNote").textContent = "Couldn't read the app's settings."; }
+}
+let recording = false;
+$("#recordShortcut").addEventListener("click", () => {
+  recording = !recording;
+  $("#recordShortcut").textContent = recording ? "Press keys…" : "Record";
+  if (recording) shortcutIn.focus();
+});
+shortcutIn.addEventListener("keydown", (e) => {
+  if (!recording) return;
+  e.preventDefault();
+  if (["Control", "Shift", "Alt", "Meta", "OS", "Super"].includes(e.key)) return;
+  const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Super"].filter(Boolean);
+  const key = e.code.replace(/^Key/, "").replace(/^Digit/, "");
+  shortcutIn.value = [...mods, key].join("+");
+  recording = false;
+  $("#recordShortcut").textContent = "Record";
+});
+async function saveDesktop() {
+  if (!isDesktop()) return;
+  try {
+    const d = await invoke<DesktopSettings>("set_desktop_settings", { shortcut: shortcutIn.value.trim() || "Super+N", autostart: autostartIn.checked });
+    desktopNote(d);
+  } catch { /* the dialog is closing; the tray still has the ring */ }
 }
 $("#openSettings").addEventListener("click", openSettings);
 $("#cancel").addEventListener("click", () => dlg.close());
@@ -130,6 +184,7 @@ $("#forget").addEventListener("click", () => {
 });
 $("#settingsForm").addEventListener("submit", (e) => {
   e.preventDefault();
+  saveDesktop();
   const c = entered();
   if (!c) return;
   hub.connect(c);

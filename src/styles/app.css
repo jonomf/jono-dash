@@ -107,3 +107,12 @@ dialog input{min-height:44px;border:1.5px solid var(--line);border-radius:var(--
 footer{color:var(--mut);font-size:13px;padding-bottom:32px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tile.small{align-self:stretch}
+
+/* the doing ring's button, and the laptop app's settings */
+.ibtn.doing .lbl{font-weight:600;font-size:14px}
+@media(max-width:520px){.ibtn.doing .lbl{display:none}}
+fieldset{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;margin:0;display:grid;gap:10px}
+legend{font-weight:700;padding:0 6px}
+label.check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}
+label.check input{width:20px;height:20px;min-height:0}
+code{font-size:.92em;overflow-wrap:anywhere}

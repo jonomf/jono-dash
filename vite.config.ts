@@ -38,5 +38,9 @@ export default defineConfig({
   // relative paths: served from https://<user>.github.io/jono-dash/ or anywhere else
   base: "./",
   plugins: [serviceWorker()],
-  build: { target: "es2022", sourcemap: false },
+  build: {
+    target: "es2022", sourcemap: false,
+    // the dashboard, and the doing ring by itself (the laptop app's ring window)
+    rollupOptions: { input: { main: "index.html", ring: "ring.html" } },
+  },
 });

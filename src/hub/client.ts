@@ -210,11 +210,11 @@ export class HubClient {
 }
 
 let shared: HubClient | null = null;
-/** This browser's client. */
-export function hubClient(): HubClient {
+/** This browser's client. In the laptop app the hub is reached through the app (src/desktop.ts). */
+export function hubClient(viaApp: Fetch | null = null): HubClient {
   if (!shared) {
     shared = new HubClient({
-      store: localStorage, fetch: (u, i) => fetch(u, i), online: () => navigator.onLine !== false,
+      store: localStorage, fetch: viaApp ?? ((u, i) => fetch(u, i)), online: () => navigator.onLine !== false,
       // one tab reads at a time: they share the cursor
       exclusive: (fn) => (navigator.locks ? (navigator.locks.request("jonodash-hub", fn) as ReturnType<typeof fn>) : fn()),
     });
