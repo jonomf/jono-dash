@@ -1,6 +1,5 @@
-// A block of time, the shape every tile hands to anything that draws times. A shared calendar
-// component (day / week / timeline, used by Now, Backplan and this dashboard) is planned; it will
-// take these as they are.
+// A block of time, the shape every tile hands to anything that draws times. The shared calendar
+// (src/calendar/, day / week / strip) takes these as they are.
 export interface Block {
   /** stable id, unique among the blocks shown together */
   id: string;

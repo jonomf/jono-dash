@@ -13,6 +13,10 @@ Tiles today:
 | **Plan** | the Backplan plan under way: current and next step, progress, anything running late | [Backplan](https://jonomf.github.io/backplan-app/) |
 | Garden, Library, Projects | coming | |
 
+Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
+what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component
+in `src/calendar/` (see its README), which Backplan can use too.
+
 It's a static web app (Vite + TypeScript, no framework), installable as an app, and works offline
 with the last synced data.
 

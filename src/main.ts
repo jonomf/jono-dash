@@ -9,6 +9,7 @@ import "@fontsource/dm-serif-display/400.css";
 import "@fontsource-variable/dm-sans/wght.css";
 import "./styles/themes.css";
 import "./styles/app.css";
+import "./calendar/calendar.css";
 
 import { hubClient } from "./hub/client.ts";
 import { problemText, testText, urlProblem } from "./hub/records.ts";
