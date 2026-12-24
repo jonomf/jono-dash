@@ -1,12 +1,15 @@
-// Talks to the Now hub: settings, the saved copy of what's been read, and the requests. Rules live
-// in records.ts. The URL and key stay in this browser's localStorage only: never in the source,
-// the URL bar, logs or messages. Jono Dash reads; it never pushes.
+// Talks to the Now hub: settings, the saved copy of what's been read, the outbox, and the requests.
+// Rules live in records.ts and outbox.ts. The URL and key stay in this browser's localStorage only:
+// never in the source, the URL bar, logs or messages. Jono Dash reads, and writes only the doing
+// ring's answers (src/logic/doing.ts): kept in the outbox, pushed first at the next sync.
+import { batch, enqueue, local, PUSH_BATCH, sent, stamp, type OutRec } from "./outbox.ts";
 import { applyReply, emptyState, nextRequest, problemOf, prune, type HubState, type Problem, type Records, type Reply, type Request } from "./records.ts";
 
 const CONFIG = "jonodash:hub";
 const STATE = "jonodash:hub:state";
 const META = "jonodash:hub:meta";
 const DEVICE = "jonodash:hub:device";
+const OUTBOX = "jonodash:hub:outbox";
 /** The hub may hold a request 25 s while it's busy. */
 const TIMEOUT = 45_000;
 /** Pages read in one sync, at most (a first read of a big log takes a few syncs). */
@@ -24,6 +27,8 @@ export interface HubView {
   problem: Problem | null;
   /** when the hub last answered in full (ms), kept across visits */
   lastSync: number | null;
+  /** answers made here and not sent yet */
+  waiting: number;
   sheetUrl: string | null;
   records: Records;
 }
@@ -64,6 +69,9 @@ export class HubClient {
   private state(): HubState {
     try { return { ...emptyState(), ...JSON.parse(this.read(STATE) || "{}") }; } catch { return emptyState(); }
   }
+  outbox(): OutRec[] {
+    try { const b = JSON.parse(this.read(OUTBOX) || "[]"); return Array.isArray(b) ? b : []; } catch { return []; }
+  }
   private meta(): Meta {
     try { return { lastSync: null, sheetUrl: null, ...JSON.parse(this.read(META) || "{}") }; } catch { return { lastSync: null, sheetUrl: null }; }
   }
@@ -91,7 +99,7 @@ export class HubClient {
     const m = this.meta();
     return (this.cached = {
       connected: !!this.config(), syncing: !!this.running, problem: this.problem,
-      lastSync: m.lastSync, sheetUrl: m.sheetUrl, records: this.state().records,
+      lastSync: m.lastSync, sheetUrl: m.sheetUrl, records: this.state().records, waiting: this.outbox().length,
     });
   };
 
@@ -99,13 +107,13 @@ export class HubClient {
   connect(c: HubConfig) {
     const old = this.config();
     // another hub is another log: its cursor and records mean nothing there
-    if (old && old.url !== c.url) { this.write(STATE, JSON.stringify(emptyState())); this.write(META, "{}"); }
+    if (old && old.url !== c.url) { this.write(STATE, JSON.stringify(emptyState())); this.write(META, "{}"); this.write(OUTBOX, "[]"); }
     this.write(CONFIG, JSON.stringify({ url: c.url, key: c.key }));
     this.problem = null;
     this.changed();
   }
   disconnect() {
-    for (const k of [CONFIG, STATE, META]) {
+    for (const k of [CONFIG, STATE, META, OUTBOX]) {
       this.memory.delete(k);
       try { this.store.removeItem(k); } catch { /* nothing stored */ }
     }
@@ -142,6 +150,20 @@ export class HubClient {
     return reply;
   }
 
+  /**
+   * Keep records made here (no `v`/`dev` yet): stamped, shown at once, and queued for the next
+   * sync. Returns them as stamped. Call `sync()` after to send them now.
+   */
+  record(recs: (Record<string, unknown> & { k: string; id: string })[]): OutRec[] {
+    if (!recs.length) return [];
+    const st = this.state();
+    const out = stamp(recs, st.records, this.now(), this.device());
+    this.write(STATE, JSON.stringify({ ...st, records: local(st.records, out) }));
+    this.write(OUTBOX, JSON.stringify(enqueue(this.outbox(), out)));
+    this.changed();
+    return out;
+  }
+
   /** Read what's new. True when it all went through. A sync under way is shared. */
   sync(): Promise<boolean> {
     if (!this.config()) return Promise.resolve(false);
@@ -159,15 +181,21 @@ export class HubClient {
       let sheetUrl: string | null = this.meta().sheetUrl;
       for (let page = 0; ; page++) {
         const before = this.state();
-        const reply = await this.post(c, nextRequest(before, c.key, this.device()));
+        // push first, then read, in the same request
+        const taken = this.outbox().slice(0, PUSH_BATCH);
+        const push = batch(taken, this.now());
+        const reply = await this.post(c, nextRequest(before, c.key, this.device(), push));
         if (!same()) return false; // disconnected or changed meanwhile
+        if (push.length) this.write(OUTBOX, JSON.stringify(sent(this.outbox(), taken)));
         if (typeof reply.sheetUrl === "string" && /^https:\/\/docs\.google\.com\//.test(reply.sheetUrl)) sheetUrl = reply.sheetUrl;
-        let st = applyReply(this.state(), reply);
+        // what was pushed is saved at the version the hub has
+        let st = applyReply({ ...this.state(), records: local(this.state().records, push) }, reply);
         if (!reply.more) st = { ...st, records: prune(st.records, this.now()) };
         this.write(STATE, JSON.stringify(st));
         const stuck = !!reply.more && st.since <= before.since && st.epoch === before.epoch;
         if (stuck) throw new HubError("hub");
-        if (!reply.more || page + 1 >= MAX_PAGES) {
+        const waiting = this.outbox().length > 0;
+        if ((!reply.more && !waiting) || page + 1 >= MAX_PAGES) {
           if (!reply.more) this.write(META, JSON.stringify({ lastSync: this.now(), sheetUrl }));
           break;
         }
