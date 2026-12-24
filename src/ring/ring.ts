@@ -143,6 +143,12 @@ export class RingView {
 
   private clearTimer() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } }
 
+  /** The ring's middle on screen now (a window just shown may not have its size yet when it opens). */
+  private mid(): P {
+    const d = this.el.querySelector(".disc")?.getBoundingClientRect();
+    return d && d.width ? { x: d.left + d.width / 2, y: d.top + d.height / 2 } : this.center;
+  }
+
   private place(at?: P) {
     const w = window.innerWidth, h = window.innerHeight;
     if (this.o.standalone || !at) this.center = { x: w / 2, y: h / 2 };
@@ -150,8 +156,10 @@ export class RingView {
       const r = Math.min(230, w / 2, h / 2);
       this.center = { x: Math.min(Math.max(at.x, r), w - r), y: Math.min(Math.max(at.y, r), h - r) };
     }
-    this.el.style.setProperty("--cx", `${this.center.x}px`);
-    this.el.style.setProperty("--cy", `${this.center.y}px`);
+    // in the middle of the window unless told where: CSS keeps it there whatever the size becomes
+    const middle = this.o.standalone || !at;
+    this.el.style.setProperty("--cx", middle ? "50%" : `${this.center.x}px`);
+    this.el.style.setProperty("--cy", middle ? "50%" : `${this.center.y}px`);
   }
 
   // ---------------------------------------------------------------- drawing
@@ -166,9 +174,9 @@ export class RingView {
           <textarea id="ringNote" rows="3" placeholder="What's on your mind?"></textarea>
           <span class="hint">Enter saves · Esc cancels</span></form>`;
       case "done":
-        return `<p class="said"><span class="tick" aria-hidden="true">✓</span>${esc(this.said)}</p>`;
+        return `<p class="said">${this.changed ? `<span class="tick" aria-hidden="true">✓</span>` : ""}${esc(this.said)}</p>`;
       case "feel":
-        return `${this.said ? `<p class="said small"><span class="tick" aria-hidden="true">✓</span>${esc(this.said)}</p>` : ""}<h2>How is it?</h2><p class="sub">Optional: a face, or 1–5 · Esc skips</p>`;
+        return `${this.said ? `<p class="said small">${this.changed ? `<span class="tick" aria-hidden="true">✓</span>` : ""}${esc(this.said)}</p>` : ""}<h2>How is it?</h2><p class="sub">Optional: a face, or 1–5 · Esc skips</p>`;
       default: {
         const lv = this.level();
         if (this.levels.length > 1) return `<h2>${esc(lv.title)}</h2><p class="sub">Esc or Backspace: back</p>`;
@@ -239,9 +247,13 @@ export class RingView {
     return { entry: () => `${dev}:e:${uid()}`, moment: () => `${dev}:n:${uid()}` };
   }
 
+  /** Whether the last answer changed anything (the tick shows only then). */
+  private changed = false;
+
   private write(p: Pick): string {
     const d = answer(this.o.hub.view().records, p, this.now(), this.ids());
-    if (d.out.length) {
+    this.changed = d.out.length > 0;
+    if (this.changed) {
       this.o.hub.record(d.out);
       this.o.hub.sync();
     }
@@ -252,10 +264,12 @@ export class RingView {
     if (p.pick === "NOTE") { this.phase = "note"; this.render(); return; }
     this.said = this.write(p);
     if (p.pick === "FEEL") { this.finish(); return; }
-    // the optional feeling ring, in the same place, for a few seconds
+    // the optional feeling ring, in the same place, for a few seconds. A flick that runs on
+    // doesn't pick a face: it's armed again from the middle, a press, a click or a key.
+    void at;
     this.phase = "feel";
     this.hl = null;
-    this.seg = at;
+    this.seg = null;
     this.render();
     this.armFeelTimer();
   }
@@ -305,7 +319,7 @@ export class RingView {
     const p = this.pos(e);
     if (!this.seg) {
       // the hover flick is armed by moving into the middle
-      if (this.dist(this.center, p) <= HUB_R) this.seg = p;
+      if (this.dist(this.mid(), p) <= HUB_R) this.seg = p;
       return;
     }
     const d = this.dist(this.seg, p);

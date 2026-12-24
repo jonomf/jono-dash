@@ -1,0 +1,45 @@
+name: laptop app (AppImage)
+
+# The laptop app (src-tauri/): tests, cargo check and tests, then an AppImage uploaded as a
+# workflow artifact (Actions → this run → Artifacts). Never makes a release and never deploys;
+# the site itself is deployed by ci.yml from main only.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: system libraries for Tauri (WebKitGTK, tray)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: cargo check and tests
+        working-directory: src-tauri
+        run: |
+          cargo check --locked
+          cargo test --locked
+      - name: build the AppImage
+        run: npx tauri build --bundles appimage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jono-dash-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 30

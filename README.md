@@ -37,11 +37,81 @@ The same hub as Now and Backplan (see `hub/PROTOCOL.md` in the now-widget repo).
 4. **Test connection**, then **Save**.
 
 The address and key are kept in this browser's localStorage only, never in the URL or anywhere
-else. The dashboard only reads: it never pushes anything to the hub. It syncs on open, when the
-window gets focus, and every minute while it's visible. **Disconnect** removes the address, key
-and the synced copy from the browser.
+else. The dashboard reads, and writes only what you answer on the doing ring (below), exactly as
+Now would. Answers made offline wait in an outbox and are pushed first at the next sync. It syncs
+on open, when the window gets focus, and every minute while it's visible. **Disconnect** removes
+the address, key, the synced copy and anything still waiting from the browser.
 
-## Install it as an app
+## The doing ring: "What are you doing?"
+
+The same ring as the phone's (Flick's first ring), so it's one habit on both:
+
+| direction | numpad | answer |
+|---|---|---|
+| ↑ N | 8 | the planned step: start it, mark it done, or go back to it (also **Enter** or **Space**) |
+| ↗ NE → E ↘ SE ↓ S ↙ SW | 9 6 3 2 1 | Now's activity groups, in Now's order (a group of one is the activity itself) |
+| ← W | 4 | Nothing right now |
+| ↖ NW | 7 | Add a note |
+
+- **Mouse or trackpad:** move into the middle and flick out (no click needed), or press and drag,
+  or click a bubble. In a group the first activity is straight on, so one stroke goes through.
+- **Keys:** arrows (two together for a diagonal), the number pad as laid out, or the underlined
+  first letter. Backspace goes back, Esc closes.
+- After an answer, the faces come up for 4 seconds: optional, flick one or press 1 (awful) to 5
+  (great). Esc skips.
+- What it writes is what Now writes for the same tap: a new entry (which ends what's on), the
+  plan's step marked doing / done / paused by the plan's rules ("Done" finishes it, starting the
+  next step finishes the one before, switching to anything else pauses it), feelings and notes as
+  moments. Device id `jd-…`; the newest version of each record wins everywhere.
+- In the dashboard: the **Doing?** button or the **N** key. In the laptop app: the global
+  shortcut (below). `ring.html` is the ring by itself, in any browser.
+
+## The laptop app (Bazzite / Linux)
+
+A small Tauri app around this same web app, adding a global shortcut for the ring, a tray icon,
+and (optionally) starting with the computer. Closing the dashboard window keeps it in the tray.
+
+**Install**
+
+1. Get the AppImage: GitHub → **Actions** → *laptop app (AppImage)* → the latest run on your
+   branch → **Artifacts** → `jono-dash-appimage` (a zip with the `.AppImage` in it).
+2. Unzip it into `~/Applications/`, rename it `jono-dash.AppImage` (a name without spaces makes
+   the shortcut command simpler), and make it runnable:
+   `chmod +x ~/Applications/jono-dash.AppImage` (or right-click → Properties → Permissions →
+   *Is executable*). Gear Lever, if installed, can also take it and add it to the app launcher.
+3. Start it. The dashboard opens; open **Settings** and connect the hub (the app keeps its own
+   copy: it doesn't share the browser's). The tray icon (left click) also opens the ring.
+
+**The shortcut.** Default **Super+N** (change it in Settings → Laptop app; *Record* takes the
+next keys you press). Then check it: press it with the dashboard closed. On **KDE Plasma under
+Wayland** (Bazzite's default) an app can't grab a global key by itself: the app's shortcut then
+only fires while an X11 window has the focus. The reliable way there:
+
+1. KDE **System Settings → Keyboard → Shortcuts → Add New → Command or Script**.
+2. Command: the line shown in Settings → Laptop app, e.g. `/home/<you>/Applications/jono-dash.AppImage --ring`.
+3. Give it the key (Meta+N). If KDE says Meta+N is taken, pick another (Meta+Alt+N), or free it.
+4. Optional: in Settings set the app's own shortcut to something unused (or leave it; KDE gets the
+   key first).
+
+`--ring` hands the ask to the running app over a socket and exits at once; if the app isn't
+running it starts and shows the ring.
+
+**Where the ring appears (Wayland).** Wayland doesn't let apps place their own windows, so to have
+the ring open under the pointer and on top, add a KWin rule: System Settings → **Window
+Management → Window Rules → Add New**: *Window title* **Exact match** `What are you doing?`, then
+add properties *Placement* → **Force** → *Under mouse*; *Keep above other windows* → **Force** →
+Yes; *Skip taskbar* and *Skip switcher* → Force → Yes; *Focus stealing prevention* → **Force** →
+None (so it takes the keyboard at once). Without the rule it opens where KWin puts new windows,
+and still works with the mouse.
+
+**Start with the computer:** Settings → Laptop app → *Start with the computer*. It writes
+`~/.config/autostart/jono-dash.desktop` (starts hidden, in the tray). If the AppImage moves,
+turn it off and on again.
+
+**Develop the app:** `npm run tauri dev` (needs Rust and the WebKitGTK dev libraries: see
+`.github/workflows/desktop.yml`), `cd src-tauri && cargo test`.
+
+## Install it as a web app
 
 **Bazzite / Linux desktop (Chrome, Brave or Chromium, including from Flathub):** open the site, then
 the browser menu → *Cast, save and share* → **Install page as app…** (Chrome), or the install icon
@@ -87,10 +157,12 @@ header; the choice is remembered per browser. A theme is tokens only, in `src/st
 ```sh
 npm ci
 npm run dev          # local server
-npm test             # pure logic: merging, today's totals across 4am and time zones, plans, tiles
+npm test             # pure logic: merging, today's totals, plans, tiles, the doing ring and its hub writes
 npm run typecheck
 npm run build        # dist/, with sw.js listing the app shell
-node scripts/shots.ts   # screenshots at 390 and 1280 px, every theme, light and dark, with a pretend hub
+node scripts/shots.ts   # screenshots at 390 and 1280 px, every theme, light and dark, with a pretend hub;
+                        # the ring over the dashboard and in its 460 px window, with a flick, a face, a note
+                        # and Enter checked against the pretend hub
 ```
 
 `scripts/shots.ts` needs a Chrome or Chromium (`CHROME=/path/to/chrome`). `scripts/icons.ts`
@@ -98,5 +170,6 @@ redraws the PNG icons from `public/icons/icon.svg`.
 
 ## Deploy
 
-Every push to `main` runs the tests, builds and deploys to GitHub Pages. One-time setup: repo
+Every push to `main` runs the tests, builds and deploys to GitHub Pages. Every push (any branch)
+also builds the laptop app's AppImage as a workflow artifact (`desktop.yml`); nothing is released. One-time setup: repo
 **Settings → Pages → Build and deployment → Source: GitHub Actions**.
