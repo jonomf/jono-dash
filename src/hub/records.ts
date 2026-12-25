@@ -1,8 +1,9 @@
 // The Now hub, as Jono Dash reads it: pure logic only (no fetch, no storage, no clock).
 // The contract is hub/PROTOCOL.md in the now-widget repo. Adapted from Backplan's hub.ts.
 //
-// Jono Dash only reads. It keeps `act` (name, emoji, colour, group), `entry` (act, start, extras,
-// title, plan), `plan` and `step` records. Everything else in the log (links, moments, diary days,
+// Jono Dash keeps `act` (name, emoji, colour, group), `entry` (act, start, extras, title, plan),
+// `plan` and `step` records, which it only reads, and its own `movie` and `movies` records (see
+// docs/movies.md), the only ones it writes. Everything else in the log (links, moments, diary days,
 // trackers…) is skipped and never stored.
 
 export type StepStatus = "todo" | "doing" | "paused" | "done" | "skipped";
@@ -15,6 +16,10 @@ export interface EntryRec extends Rec { k: "entry"; act: string; start: number; 
 export interface PlanStep { key: string; title: string; start: number; end: number; kind: string; who: string[] }
 export interface PlanRec extends Rec { k: "plan"; name: string; tz: string; deadline: number; state: "active" | "closed"; steps: PlanStep[] }
 export interface StepRec extends Rec { k: "step"; plan: string; step: string; status: StepStatus; started: number | null; ended: number | null; entry: string | null }
+/** Jono's changes to one movie, whole each time. Id `jonodash:movie:<key>`. */
+export interface MovieRec extends Rec { k: "movie"; c: Record<string, unknown> }
+/** One piece of the packed list or facts. Id `jonodash:movies:<set>:<i>`. Pieces with the same `at` belong together. */
+export interface MoviesRec extends Rec { k: "movies"; set: string; i: number; n: number; at: number; z: string }
 export type Records = Record<string, Rec>;
 
 export interface HubState {
@@ -23,8 +28,12 @@ export interface HubState {
   epoch: number;
   /** newest version of each record kept */
   records: Records;
+  /** what this app knew how to keep when it read them (see READS) */
+  reads: number;
 }
-export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {} });
+/** Goes up when a kind is added to `keep`: a browser that read the log before then reads it once more from the start. */
+export const READS = 2;
+export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {}, reads: READS });
 
 export const PAGE = 500;
 export const planRecId = (planId: string) => `backplan:p:${planId}`;
@@ -96,6 +105,13 @@ export function keep(raw: unknown, have: Records): Rec | null {
         started: isNum(r.started) ? r.started : null, ended: isNum(r.ended) ? r.ended : null, entry: typeof r.entry === "string" ? r.entry : null,
       } as StepRec;
     }
+    case "movie":
+      if (r.del) return { ...base, del: true };
+      return r.c && typeof r.c === "object" && !Array.isArray(r.c) ? ({ ...base, k: "movie", c: r.c } as MovieRec) : null;
+    case "movies":
+      if (r.del) return { ...base, del: true };
+      if (typeof r.set !== "string" || typeof r.z !== "string" || !isNum(r.i) || !isNum(r.n) || !isNum(r.at)) return null;
+      return { ...base, k: "movies", set: r.set, i: r.i, n: r.n, at: r.at, z: r.z } as MoviesRec;
     default:
       return null;
   }
@@ -141,9 +157,20 @@ export function prune(records: Records, now: number): Records {
 export interface Request { key: string; dev: string; push: Rec[]; since: number; limit: number; epoch: number }
 export interface Reply { ok: boolean; error?: string; seq?: number; last?: number; more?: boolean; changes?: unknown[]; epoch?: number; sheetUrl?: string }
 
-/** The next read. Jono Dash never pushes. */
-export function nextRequest(st: HubState, key: string, dev: string): Request {
-  return { key, dev, push: [], since: st.since, limit: PAGE, epoch: st.epoch };
+/** Records sent in one request, at most, and roughly how much text. */
+export const PUSH_MAX = 50;
+export const PUSH_CHARS = 200_000;
+
+/** The next request: what's waiting to be sent (movies only), and the next read. */
+export function nextRequest(st: HubState, key: string, dev: string, waiting: Rec[] = []): Request {
+  const push: Rec[] = [];
+  let size = 0;
+  for (const r of waiting) {
+    size += JSON.stringify(r).length;
+    if (push.length && (push.length >= PUSH_MAX || size > PUSH_CHARS)) break;
+    push.push(r);
+  }
+  return { key, dev, push, since: st.since, limit: PAGE, epoch: st.epoch };
 }
 
 /**
@@ -152,6 +179,7 @@ export function nextRequest(st: HubState, key: string, dev: string): Request {
  */
 export function applyReply(st: HubState, reply: Reply): HubState {
   return {
+    reads: st.reads,
     records: merge(st.records, reply.changes ?? []),
     since: isNum(reply.seq) ? reply.seq : st.since,
     epoch: isNum(reply.epoch) ? reply.epoch : st.epoch,

@@ -11,6 +11,7 @@ Tiles today:
 |---|---|---|
 | **Now** | what's on and since when, today's time by group (from 4am), the last few entries | the hub's log sheet |
 | **Plan** | the Backplan plan under way: current and next step, progress, anything running late | [Backplan](https://jonomf.github.io/backplan-app/) |
+| **Movies** | what's due or ready at the library, the best ones ready to stream | the [Movies page](movies.html) here |
 | Garden, Library, Projects | coming | |
 
 It's a static web app (Vite + TypeScript, no framework), installable as an app, and works offline
@@ -19,7 +20,8 @@ with the last synced data.
 ## No personal data in here
 
 This repo and its site are public. Nothing personal is in the source, the tests or the build:
-everything comes from the Now hub at run time, read with the key saved in your browser. Tests and
+everything comes from the Now hub at run time, read with the key saved in your browser (movies are
+loaded once from a file you keep, never from here). Tests and
 screenshots use invented data only.
 
 CI checks it: set a repo secret **`PERSONAL_TERMS`** (Settings → Secrets and variables → Actions →
@@ -37,9 +39,17 @@ The same hub as Now and Backplan (see `hub/PROTOCOL.md` in the now-widget repo).
 4. **Test connection**, then **Save**.
 
 The address and key are kept in this browser's localStorage only, never in the URL or anywhere
-else. The dashboard only reads: it never pushes anything to the hub. It syncs on open, when the
+else. The dashboard reads the hub's log, and writes only its own movie records to it. It syncs on open, when the
 window gets focus, and every minute while it's visible. **Disconnect** removes the address, key
 and the synced copy from the browser.
+
+## Movies
+
+`movies.html`: what to watch next (who for, where it's showing, how long), library DVDs and holds, what's
+been seen with notes, lists being worked through. Load your movies file on it once, in a browser that's
+connected to the hub: it goes to the hub, and every other connected device gets it. Changes save the same
+way, and wait in the browser when the hub can't be reached. The data, and how to refresh where things are
+showing: [docs/movies.md](docs/movies.md).
 
 ## Install it as an app
 
@@ -60,17 +70,19 @@ cached by the service worker; hub data is never cached there (it lives in localS
 
    ```ts
    import { esc, type Tile } from "./registry.ts";
-   export const moviesTile: Tile = {
-     id: "movies",                 // short lowercase, unique
-     title: "Movies",
-     blurb: "To get from the library",
+   export const gamesTile: Tile = {
+     id: "games",                  // short lowercase, unique
+     title: "Games",
+     blurb: "What you're playing",
      size: "normal",               // "small", "normal" or "wide"
-     link: () => ({ href: "https://…", label: "Open Movies" }),
+     link: () => ({ href: "https://…", label: "Open Games" }),
      today: (ctx) => `<p>${esc("…")}</p>`,   // ctx: records, now, tz, connected, lastSync
    };
    ```
 
 2. Import it in `src/tiles/index.ts` and add it to the list. That's all.
+
+A full page of its own (like `movies.html`) goes in `vite.config.ts`'s inputs and starts from `src/frame.ts`.
 
 Rules: escape anything that comes from the hub with `esc`; colours and fonts only through the
 theme tokens (`src/styles/themes.css`); anything with times hands them out as blocks

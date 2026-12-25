@@ -38,5 +38,5 @@ export default defineConfig({
   // relative paths: served from https://<user>.github.io/jono-dash/ or anywhere else
   base: "./",
   plugins: [serviceWorker()],
-  build: { target: "es2022", sourcemap: false },
+  build: { target: "es2022", sourcemap: false, rolldownOptions: { input: ["index.html", "movies.html"] } },
 });

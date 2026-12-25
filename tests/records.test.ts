@@ -60,7 +60,7 @@ test("applyReply stores the cursor with its epoch; an epoch change restarts clea
 });
 
 test("nextRequest never pushes", () => {
-  const req = nextRequest({ since: 5, epoch: 2, records: {} }, "k", "jd-000000");
+  const req = nextRequest({ since: 5, epoch: 2, records: {}, reads: 2 }, "k", "jd-000000");
   assert.deepEqual(req, { key: "k", dev: "jd-000000", push: [], since: 5, limit: 500, epoch: 2 });
 });
 

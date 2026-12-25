@@ -3,3 +3,9 @@ dist/
 shots/
 *.log
 .env*
+# movies files and pulls are personal
+*movies*.json
+jw.json
+lib.json
+posters.json
+__pycache__/

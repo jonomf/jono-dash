@@ -31,7 +31,7 @@ const steps = [
 const step = (key: string, status: string, started: number | null, ended: number | null) =>
   ({ k: "step", id: `backplan:s:museum-day/${key}`, v: v++, dev: "bp-test01", plan: "museum-day", step: key, status, started, ended, entry: null });
 
-const LOG = [
+const LOG: object[] = [
   act(1, "Code", "💻", "2f7fb8", "Work"), act(2, "Walk", "🚶", "2f9e77", "Body"), act(3, "Lunch", "🍜", "e8a33b", "Life"),
   act(4, "Reading", "📖", "b07aa1", "Play"), act(5, "Errands", "🛒", "7a6a5f", "Life"), act(6, "Email", "✉️", "5b8db8", "Work"),
   entry(1, 4, la(0, 30)), entry(2, "idle", la(1, 40)),
@@ -56,6 +56,7 @@ async function mock(page: Page, opts: { hubDown?: boolean } = {}) {
     if (opts.hubDown) return route.abort();
     const body = JSON.parse(route.request().postData() || "{}");
     if (body.key !== "test-key") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, error: "wrong key" }) });
+    LOG.push(...body.push);
     const since = body.epoch === 1 ? body.since : 0;
     const page = LOG.slice(since, since + body.limit).map((r, i) => ({ ...r, seq: since + i + 1 }));
     const seq = since + page.length;
@@ -135,6 +136,35 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
   if (!(await page.$(".plan-head"))) problems.push("offline: saved plan not shown");
   await page.screenshot({ path: `${OUT}/desktop-offline.png`, fullPage: true });
   await ctx.close();
+}
+
+// the Movies page: load a file (invented movies), change one, and see it on another device
+{
+  const movies = Object.fromEntries(Array.from({ length: 40 }, (_, i) => {
+    const k = `pretend-${i}`;
+    return [k, { k, t: `Pretend Movie ${i + 1}`, y: 1980 + i, st: i % 3 ? "want" : "seen", lists: ["Pretend 100"], ...(i % 6 ? {} : { on: `2026-05-${String(i % 28 + 1).padStart(2, "0")}`, note: "Made up." }) }];
+  }));
+  const m = Object.fromEntries(Object.keys(movies).map((k, i) => [k, { rt: 80 + i, im: 6 + (i % 30) / 10, sv: i % 2 ? { netflix: "https://example.com/" } : {}, lib: [{ id: `x${i}`, f: "DVD", av: i % 4, tot: 5, held: 0 }] }]));
+  const file = { kind: "jono-movies", list: { asof: "2026-06-01", services: ["netflix"], lists: ["Pretend 100"], groups: { pal: "With a friend" }, movies }, facts: { asof: "2026-06-02", m } };
+  for (const size of sizes) {
+    const { ctx, page, errors } = await open(size, "light", "fog");
+    await page.goto("http://local.test/movies.html");
+    if (size.name === "phone") {
+      await page.waitForSelector("#empty:not([hidden])");
+      await page.setInputFiles("input[data-file]", { name: "m.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+      await page.waitForSelector("#ngrid .mv");
+      await page.click("#ngrid .mv");
+      await page.click('#sheet [data-lib="want"]');
+      await page.fill("#nt", "Typed");
+      await page.click("#close");
+      await page.waitForFunction(() => !localStorage.getItem("jonodash:hub:outbox") || localStorage.getItem("jonodash:hub:outbox") === "{}");
+    } else await page.waitForSelector("#lib .lrow");
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) problems.push(`movies ${size.name}: scrolls sideways by ${wide}px`);
+    problems.push(...errors.map((e) => `movies ${size.name}: ${e}`));
+    await page.screenshot({ path: `${OUT}/movies-${size.name}.png`, fullPage: true });
+    await ctx.close();
+  }
 }
 
 await browser.close();
