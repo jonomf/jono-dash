@@ -10,12 +10,13 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "./styles/themes.css";
 import "./styles/app.css";
 
+import { desktopFetch } from "./desktop.ts";
 import { hubClient, type HubView } from "./hub/client.ts";
 import { problemText } from "./hub/records.ts";
 import { ago } from "./time.ts";
 
 export const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
-export const hub = hubClient();
+export const hub = hubClient(desktopFetch());
 const root = document.documentElement;
 
 // ---------------------------------------------------------------- theme and look

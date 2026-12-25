@@ -24,6 +24,10 @@
     <div class="bar">
       <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
       <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button class="ibtn doing" id="doing" type="button" title="What are you doing? (N)" aria-keyshortcuts="n">
+        <svg viewBox="0 0 24 24" class="dots"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="3.5" r="1.7"/><circle cx="18" cy="6" r="1.7"/><circle cx="20.5" cy="12" r="1.7"/><circle cx="18" cy="18" r="1.7"/><circle cx="12" cy="20.5" r="1.7"/><circle cx="6" cy="18" r="1.7"/><circle cx="3.5" cy="12" r="1.7"/><circle cx="6" cy="6" r="1.7"/></svg>
+        <span class="lbl">Doing?</span>
+      </button>
       <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
         <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
       </select></label>
@@ -54,6 +58,14 @@
       <span class="keyrow"><input id="hubKey" type="password" autocomplete="off" spellcheck="false"><button class="btn" type="button" id="showKey" aria-pressed="false">Show</button></span>
     </label>
     <p class="result" id="testResult" role="status"></p>
+    <fieldset id="desktopSettings" hidden>
+      <legend>Laptop app</legend>
+      <label>Shortcut for "What are you doing?"
+        <span class="keyrow"><input id="shortcut" type="text" autocomplete="off" spellcheck="false" placeholder="Super+N"><button class="btn" type="button" id="recordShortcut">Record</button></span>
+      </label>
+      <p class="fine" id="shortcutNote"></p>
+      <label class="check"><input id="autostart" type="checkbox"> Start with the computer (in the tray)</label>
+    </fieldset>
     <div class="row">
       <button class="btn" type="button" id="testHub">Test connection</button>
       <button class="btn quiet" type="button" id="forget">Disconnect</button>

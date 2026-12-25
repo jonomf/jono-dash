@@ -1,8 +1,10 @@
-// Talks to the Now hub: settings, the saved copy of what's been read, and the requests. Rules live
-// in records.ts. The URL and key stay in this browser's localStorage only: never in the source,
-// the URL bar, logs or messages. Jono Dash reads the log, and pushes only its own movie records
-// (`save`): they show here at once and wait in an outbox until the hub has taken them.
-import { applyReply, emptyState, nextRequest, problemOf, newer, prune, READS, type HubState, type Problem, type Rec, type Records, type Reply, type Request } from "./records.ts";
+// Talks to the Now hub: settings, the saved copy of what's been read, the outbox, and the requests.
+// Rules live in records.ts and outbox.ts. The URL and key stay in this browser's localStorage only:
+// never in the source, the URL bar, logs or messages. Jono Dash reads the log, and writes the doing
+// ring's answers (src/logic/doing.ts) and its own movie records (`save`): kept in the outbox, pushed
+// first at the next sync.
+import { batch, enqueue, front, local, sent, stamp, type OutRec } from "./outbox.ts";
+import { applyReply, emptyState, nextRequest, problemOf, prune, READS, type HubState, type Problem, type Records, type Reply, type Request } from "./records.ts";
 
 const CONFIG = "jonodash:hub";
 const STATE = "jonodash:hub:state";
@@ -26,10 +28,10 @@ export interface HubView {
   problem: Problem | null;
   /** when the hub last answered in full (ms), kept across visits */
   lastSync: number | null;
+  /** answers made here and not sent yet */
+  waiting: number;
   sheetUrl: string | null;
   records: Records;
-  /** changes made here that the hub doesn't have yet */
-  waiting: number;
 }
 
 export class HubError extends Error {
@@ -71,8 +73,9 @@ export class HubClient {
       return st.reads === READS ? st : { ...st, since: 0, reads: READS };
     } catch { return emptyState(); }
   }
-  private outbox(): Records {
-    try { return JSON.parse(this.read(OUTBOX) || "{}"); } catch { return {}; }
+  outbox(): OutRec[] {
+    // an older outbox was a map by id (movies only); its records still go out
+    try { const b = JSON.parse(this.read(OUTBOX) || "[]"); return Array.isArray(b) ? b : b && typeof b === "object" ? Object.values(b) as OutRec[] : []; } catch { return []; }
   }
   private meta(): Meta {
     try { return { lastSync: null, sheetUrl: null, ...JSON.parse(this.read(META) || "{}") }; } catch { return { lastSync: null, sheetUrl: null }; }
@@ -101,8 +104,7 @@ export class HubClient {
     const m = this.meta();
     return (this.cached = {
       connected: !!this.config(), syncing: !!this.running, problem: this.problem,
-      lastSync: m.lastSync, sheetUrl: m.sheetUrl, records: this.state().records,
-      waiting: Object.keys(this.outbox()).length,
+      lastSync: m.lastSync, sheetUrl: m.sheetUrl, records: this.state().records, waiting: this.outbox().length,
     });
   };
 
@@ -110,8 +112,7 @@ export class HubClient {
   connect(c: HubConfig) {
     const old = this.config();
     // another hub is another log: its cursor and records mean nothing there
-    // (what's still waiting to be sent stays)
-    if (old && old.url !== c.url) { this.write(STATE, JSON.stringify({ ...emptyState(), records: this.outbox() })); this.write(META, "{}"); }
+    if (old && old.url !== c.url) { this.write(STATE, JSON.stringify(emptyState())); this.write(META, "{}"); this.write(OUTBOX, "[]"); }
     this.write(CONFIG, JSON.stringify({ url: c.url, key: c.key }));
     this.problem = null;
     this.changed();
@@ -122,18 +123,6 @@ export class HubClient {
       try { this.store.removeItem(k); } catch { /* nothing stored */ }
     }
     this.problem = null;
-    this.changed();
-  }
-  /** Save records of this app's own: shown here at once, sent at the next sync. */
-  save(recs: (Omit<Rec, "v" | "dev"> & Record<string, unknown>)[]) {
-    const st = this.state(), out = this.outbox(), dev = this.device();
-    for (const r of recs) {
-      const rec = { ...r, v: Math.max(this.now(), (st.records[r.id]?.v ?? 0) + 1), dev } as Rec;
-      st.records[r.id] = rec;
-      out[r.id] = rec;
-    }
-    this.write(STATE, JSON.stringify(st));
-    this.write(OUTBOX, JSON.stringify(out));
     this.changed();
   }
   /** Asks for next to nothing and pushes nothing. */
@@ -166,6 +155,23 @@ export class HubClient {
     return reply;
   }
 
+  /** The Movies page's records: kept and sent like the doing ring's. */
+  save(recs: (Record<string, unknown> & { k: string; id: string })[]) { this.record(recs); }
+
+  /**
+   * Keep records made here (no `v`/`dev` yet): stamped, shown at once, and queued for the next
+   * sync. Returns them as stamped. Call `sync()` after to send them now.
+   */
+  record(recs: (Record<string, unknown> & { k: string; id: string })[]): OutRec[] {
+    if (!recs.length) return [];
+    const st = this.state();
+    const out = stamp(recs, st.records, this.now(), this.device());
+    this.write(STATE, JSON.stringify({ ...st, records: local(st.records, out) }));
+    this.write(OUTBOX, JSON.stringify(enqueue(this.outbox(), out)));
+    this.changed();
+    return out;
+  }
+
   /** Read what's new. True when it all went through. A sync under way is shared. */
   sync(): Promise<boolean> {
     if (!this.config()) return Promise.resolve(false);
@@ -183,23 +189,21 @@ export class HubClient {
       let sheetUrl: string | null = this.meta().sheetUrl;
       for (let page = 0; ; page++) {
         const before = this.state();
-        const req = nextRequest(before, c.key, this.device(), Object.values(this.outbox()));
-        const reply = await this.post(c, req);
+        // push first, then read, in the same request
+        const taken = front(this.outbox());
+        const push = batch(taken, this.now());
+        const reply = await this.post(c, nextRequest(before, c.key, this.device(), push));
         if (!same()) return false; // disconnected or changed meanwhile
-        if (req.push.length) {
-          // taken: out of the outbox, unless changed again meanwhile
-          const out = this.outbox();
-          for (const r of req.push) if (out[r.id] && !newer(out[r.id], r)) delete out[r.id];
-          this.write(OUTBOX, JSON.stringify(out));
-        }
+        if (push.length) this.write(OUTBOX, JSON.stringify(sent(this.outbox(), taken)));
         if (typeof reply.sheetUrl === "string" && /^https:\/\/docs\.google\.com\//.test(reply.sheetUrl)) sheetUrl = reply.sheetUrl;
-        let st = applyReply(this.state(), reply);
+        // what was pushed is saved at the version the hub has
+        let st = applyReply({ ...this.state(), records: local(this.state().records, push) }, reply);
         if (!reply.more) st = { ...st, records: prune(st.records, this.now()) };
         this.write(STATE, JSON.stringify(st));
-        const unsent = Object.keys(this.outbox()).length > 0;
         const stuck = !!reply.more && st.since <= before.since && st.epoch === before.epoch;
         if (stuck) throw new HubError("hub");
-        if ((!reply.more && !unsent) || page + 1 >= MAX_PAGES) {
+        const waiting = this.outbox().length > 0;
+        if ((!reply.more && !waiting) || page + 1 >= MAX_PAGES) {
           if (!reply.more) this.write(META, JSON.stringify({ lastSync: this.now(), sheetUrl }));
           break;
         }
@@ -214,11 +218,11 @@ export class HubClient {
 }
 
 let shared: HubClient | null = null;
-/** This browser's client. */
-export function hubClient(): HubClient {
+/** This browser's client. In the laptop app the hub is reached through the app (src/desktop.ts). */
+export function hubClient(viaApp: Fetch | null = null): HubClient {
   if (!shared) {
     shared = new HubClient({
-      store: localStorage, fetch: (u, i) => fetch(u, i), online: () => navigator.onLine !== false,
+      store: localStorage, fetch: viaApp ?? ((u, i) => fetch(u, i)), online: () => navigator.onLine !== false,
       // one tab reads at a time: they share the cursor
       exclusive: (fn) => (navigator.locks ? (navigator.locks.request("jonodash-hub", fn) as ReturnType<typeof fn>) : fn()),
     });

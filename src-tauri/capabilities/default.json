@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The dashboard and the ring window: show, hide and focus their own windows, and hear the ring-open event. The app's own commands (hub_post, desktop_settings, set_desktop_settings) are allowed by default.",
+  "windows": ["main", "ring"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus"
+  ]
+}

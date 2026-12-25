@@ -37,6 +37,8 @@ const LOG: object[] = [
   entry(1, 4, la(0, 30)), entry(2, "idle", la(1, 40)),
   entry(3, 2, la(8, 10)), entry(4, 1, la(9)), entry(5, 6, la(11, 15)), entry(6, 3, la(12, 20)), entry(7, 1, la(13, 0)),
   entry(8, 2, la(13, 45), { plan: "museum-day/s2" }), entry(9, 5, la(14, 5), { title: "Bus ride", extras: ["ph-test01:a:4"] }),
+  ...[["rad", 1], ["good", 2], ["meh", 3], ["bad", 4], ["awful", 5]].map(([name, level], i) =>
+    ({ k: "mood", id: `ph-test01:o:${i + 1}`, v: v++, dev: "ph-test01", name, level, emoji: "", pos: i, archived: false })),
   { k: "moment", id: "ph-test01:m:1", v: v++, dev: "ph-test01", ts: la(9), kind: "note", text: "should be skipped" },
   { k: "plan", id: "backplan:p:museum-day", v: v++, dev: "bp-test01", name: "Museum afternoon", tz: TZ, deadline: la(15, 0), state: "active", steps },
   step("s1", "done", la(13, 30), la(13, 44)), step("s2", "done", la(13, 45), la(14, 2)), step("s3", "doing", la(14, 2), null),
@@ -44,7 +46,8 @@ const LOG: object[] = [
 
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".webmanifest": "application/manifest+json" };
 
-async function mock(page: Page, opts: { hubDown?: boolean } = {}) {
+async function mock(page: Page, opts: { hubDown?: boolean; pushed?: any[] } = {}) {
+  const log: object[] = [...LOG];
   await page.route("http://local.test/**", (route) => {
     let p = new URL(route.request().url()).pathname.replace(/^\//, "") || "index.html";
     if (p.endsWith("/")) p += "index.html";
@@ -56,11 +59,11 @@ async function mock(page: Page, opts: { hubDown?: boolean } = {}) {
     if (opts.hubDown) return route.abort();
     const body = JSON.parse(route.request().postData() || "{}");
     if (body.key !== "test-key") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, error: "wrong key" }) });
-    LOG.push(...body.push);
+    for (const r of body.push ?? []) { log.push(r); opts.pushed?.push(r); if (/^movies?$/.test((r as { k?: string }).k ?? "")) LOG.push(r); } // movies show on the next device too
     const since = body.epoch === 1 ? body.since : 0;
-    const page = LOG.slice(since, since + body.limit).map((r, i) => ({ ...r, seq: since + i + 1 }));
+    const page = log.slice(since, since + body.limit).map((r, i) => ({ ...r, seq: since + i + 1 }));
     const seq = since + page.length;
-    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq, last: LOG.length, more: seq < LOG.length, changes: page, epoch: 1 }) });
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, seq, last: log.length, more: seq < log.length, changes: page, epoch: 1 }) });
   });
 }
 
@@ -73,7 +76,7 @@ const sizes = [
 ];
 const themes = (process.env.THEMES ?? "fog,panel,canopy").split(",");
 
-async function open(size: (typeof sizes)[number], look: string, theme: string, connected = true, hubDown = false) {
+async function open(size: (typeof sizes)[number], look: string, theme: string, connected = true, hubDown = false, path = "", pushed?: any[]) {
   const ctx = await browser.newContext({
     viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile,
     timezoneId: TZ, locale: "en-US", colorScheme: look as "light" | "dark", serviceWorkers: "block",
@@ -87,9 +90,9 @@ async function open(size: (typeof sizes)[number], look: string, theme: string, c
     localStorage.setItem("jonodash:theme", theme as string);
     localStorage.setItem("jonodash:look", look as string);
   }, [HUB, theme, look, connected] as const);
-  await mock(page, { hubDown });
-  await page.goto("http://local.test/");
-  if (connected && !hubDown) await page.waitForSelector(".plan-head", { timeout: 10_000 });
+  await mock(page, { hubDown, pushed });
+  await page.goto(`http://local.test/${path}`);
+  if (connected && !hubDown && !path) await page.waitForSelector(".plan-head", { timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
   return { ctx, page, errors };
 }
@@ -157,7 +160,7 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
       await page.click('#sheet [data-lib="want"]');
       await page.fill("#nt", "Typed");
       await page.click("#close");
-      await page.waitForFunction(() => !localStorage.getItem("jonodash:hub:outbox") || localStorage.getItem("jonodash:hub:outbox") === "{}");
+      await page.waitForFunction(() => !localStorage.getItem("jonodash:hub:outbox") || localStorage.getItem("jonodash:hub:outbox") === "[]");
     } else await page.waitForSelector("#lib .lrow");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (wide > 0) problems.push(`movies ${size.name}: scrolls sideways by ${wide}px`);
@@ -165,6 +168,86 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     await page.screenshot({ path: `${OUT}/movies-${size.name}.png`, fullPage: true });
     await ctx.close();
   }
+}
+
+// ---------------------------------------------------------------- the doing ring
+const ringSize = { name: "ring", width: 460, height: 460, mobile: false };
+const settle = (page: Page) => page.waitForFunction(() => !document.querySelector(".ring .disc .sub")?.textContent?.includes("Connect"));
+async function ringChecks(tag: string, page: Page, errors: string[]) {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (wide > 0) problems.push(`${tag}: scrolls sideways by ${wide}px`);
+  // every label inside the window
+  const out = await page.evaluate(() => [...document.querySelectorAll(".ring .slot .l, .ring .slot .b")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    return r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight;
+  }).map((e) => e.textContent));
+  if (out.length) problems.push(`${tag}: outside the window: ${out.join(", ")}`);
+  problems.push(...errors.map((e) => `${tag}: ${e}`));
+}
+// over the dashboard, at 1280, light and dark, every theme
+for (const theme of themes) for (const look of ["light", "dark"]) {
+  const { ctx, page, errors } = await open(sizes[1], look, theme);
+  await page.keyboard.press("n");
+  await page.waitForSelector(".ring .disc");
+  await settle(page);
+  const tag = `ring-desktop-${theme}-${look}`;
+  await ringChecks(tag, page, errors);
+  await page.screenshot({ path: `${OUT}/${tag}.png` });
+  await ctx.close();
+}
+// the app's ring window (ring.html at 460 x 460): first ring, a group, the faces, a note
+for (const look of ["light", "dark"]) {
+  const pushed: any[] = [];
+  const { ctx, page, errors } = await open(ringSize, look, "fog", true, false, "ring.html", pushed);
+  await page.waitForSelector(".ring .disc");
+  await settle(page);
+  const tag = `ring-window-${look}`;
+  await ringChecks(tag, page, errors);
+  await page.screenshot({ path: `${OUT}/${tag}.png` });
+  // a flick: into the middle, out to NE (Work), on into its first activity (straight on)
+  await page.mouse.move(230, 230);
+  await page.mouse.move(236, 224);
+  await page.mouse.move(250, 210, { steps: 3 });
+  await page.screenshot({ path: `${OUT}/${tag}-aiming.png` });
+  await page.mouse.move(300, 160, { steps: 4 });
+  await page.waitForSelector(".ring .mid h2:text('Work')");
+  await page.screenshot({ path: `${OUT}/${tag}-group.png` });
+  await page.mouse.move(380, 80, { steps: 4 });
+  await page.waitForSelector(".ring .disc.feel");
+  await page.screenshot({ path: `${OUT}/${tag}-feel.png` });
+  await page.keyboard.press("Digit4");
+  await page.waitForSelector(".ring .disc.done");
+  await page.screenshot({ path: `${OUT}/${tag}-done.png` });
+  await page.waitForFunction(() => document.querySelector(".ring")?.hasAttribute("hidden"), null, { timeout: 5000 });
+  // wait for the push
+  for (let i = 0; i < 50 && pushed.length < 2; i++) await page.waitForTimeout(100);
+  const e = pushed.find((r) => r.k === "entry"), m = pushed.find((r) => r.k === "moment");
+  if (!e || e.act !== "ph-test01:a:1" || !/^jd-[0-9a-f]{6}:e:/.test(e.id) || e.start !== NOW) problems.push(`${tag}: the flick didn't push Code: ${JSON.stringify(pushed)}`);
+  if (!m || m.kind !== "feeling" || m.mood !== "ph-test01:o:2" || m.entry !== e?.id) problems.push(`${tag}: the face didn't push a feeling: ${JSON.stringify(m)}`);
+  // keys: N again, then 7 on the number pad is Add a note
+  await page.keyboard.press("n");
+  await page.waitForSelector(".ring .disc.doing");
+  await page.keyboard.press("Numpad7");
+  await page.waitForSelector(".ring textarea");
+  await page.keyboard.type("Invented test note");
+  await page.screenshot({ path: `${OUT}/${tag}-note.png` });
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".ring .disc.done");
+  // and Enter is the planned step
+  await page.waitForFunction(() => document.querySelector(".ring")?.hasAttribute("hidden"), null, { timeout: 5000 });
+  await page.keyboard.press("n");
+  await page.waitForSelector(".ring .disc.doing");
+  const upLabel = await page.textContent(".ring .slot.up .l");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".ring .disc.feel");
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 50 && pushed.length < 5; i++) await page.waitForTimeout(100);
+  const note = pushed.find((r) => r.k === "moment" && r.kind === "note");
+  if (!note || note.text !== "Invented test note") problems.push(`${tag}: the note wasn't pushed`);
+  const st = pushed.filter((r) => r.k === "step").at(-1);
+  if (!st || st.status !== "doing" || !upLabel) problems.push(`${tag}: Enter didn't start the planned step (${upLabel}): ${JSON.stringify(st)}`);
+  problems.push(...errors.map((x) => `${tag}: ${x}`));
+  await ctx.close();
 }
 
 await browser.close();

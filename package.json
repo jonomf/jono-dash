@@ -7,7 +7,8 @@
     "preview": "vite preview",
     "test": "node --test --test-reporter=spec tests/*.test.ts",
     "typecheck": "tsc --noEmit -p .",
-    "shots": "node scripts/shots.ts"
+    "shots": "node scripts/shots.ts",
+    "tauri": "tauri"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -15,6 +16,7 @@
     "@fontsource/dm-serif-display": "^5.3.1",
     "@fontsource/red-hat-display": "^5.3.1",
     "@fontsource/red-hat-text": "^5.3.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",

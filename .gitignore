@@ -9,3 +9,5 @@ jw.json
 lib.json
 posters.json
 __pycache__/
+src-tauri/target/
+src-tauri/gen/

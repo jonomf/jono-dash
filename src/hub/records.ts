@@ -1,18 +1,27 @@
 // The Now hub, as Jono Dash reads it: pure logic only (no fetch, no storage, no clock).
 // The contract is hub/PROTOCOL.md in the now-widget repo. Adapted from Backplan's hub.ts.
 //
-// Jono Dash keeps `act` (name, emoji, colour, group), `entry` (act, start, extras, title, plan),
-// `plan` and `step` records, which it only reads, and its own `movie` and `movies` records (see
-// docs/movies.md), the only ones it writes. Everything else in the log (links, moments, diary days,
-// trackers…) is skipped and never stored.
+// Jono Dash keeps `act` (name, emoji, colour, group, order, shown, archived), `entry` (act, start,
+// extras, title, context, plan), `plan` and `step` records, plus what the doing ring needs to answer
+// like Now: `mood` (name, level, order) and `link` (title, kind, archived; only to find Mom for a
+// step with her lane), and its own `movie` and `movies` records (see docs/movies.md). Everything
+// else in the log (moments, diary days, trackers…) is skipped and never stored. It writes only
+// through the doing ring (src/logic/doing.ts) and the Movies page.
 
 export type StepStatus = "todo" | "doing" | "paused" | "done" | "skipped";
 const STATUSES: readonly string[] = ["todo", "doing", "paused", "done", "skipped"];
 
 export interface Rec { k: string; id: string; v: number; dev: string; del?: boolean }
-export interface ActRec extends Rec { k: "act"; name: string; emoji: string; color: number | null; group: string; parents?: string[] }
-/** An entry runs until the next one starts. `act` "idle" is doing nothing. */
-export interface EntryRec extends Rec { k: "entry"; act: string; start: number; extras: string[]; title: string | null; plan?: string }
+export interface ActRec extends Rec {
+  k: "act"; name: string; emoji: string; color: number | null; group: string; parents?: string[];
+  /** Now's order of buttons; `show` false is a category-only activity (no button) */
+  pos: number; show: boolean; archived: boolean;
+}
+/** An entry runs until the next one starts. `act` "idle" is doing nothing. `ctx`: its context (a link id). */
+export interface EntryRec extends Rec { k: "entry"; act: string; start: number; extras: string[]; title: string | null; ctx: string | null; plan?: string }
+/** level 1 (best) to 5 (worst), as in Daylio */
+export interface MoodRec extends Rec { k: "mood"; name: string; level: number; emoji: string; pos: number; archived: boolean }
+export interface LinkRec extends Rec { k: "link"; title: string; kind: string; archived: boolean }
 export interface PlanStep { key: string; title: string; start: number; end: number; kind: string; who: string[] }
 export interface PlanRec extends Rec { k: "plan"; name: string; tz: string; deadline: number; state: "active" | "closed"; steps: PlanStep[] }
 export interface StepRec extends Rec { k: "step"; plan: string; step: string; status: StepStatus; started: number | null; ended: number | null; entry: string | null }
@@ -32,7 +41,7 @@ export interface HubState {
   reads: number;
 }
 /** Goes up when a kind is added to `keep`: a browser that read the log before then reads it once more from the start. */
-export const READS = 2;
+export const READS = 3;
 export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {}, reads: READS });
 
 export const PAGE = 500;
@@ -69,6 +78,7 @@ export function keep(raw: unknown, have: Records): Rec | null {
       const a: ActRec = {
         ...base, k: "act", name: String(r.name ?? ""), emoji: String(r.emoji ?? ""),
         color: isNum(r.color) ? r.color : null, group: typeof r.group === "string" ? r.group.trim() : "",
+        pos: isNum(r.pos) ? r.pos : 0, show: r.show !== false, archived: r.archived === true,
       };
       if (Array.isArray(r.parents)) a.parents = strs(r.parents);
       return a;
@@ -83,6 +93,7 @@ export function keep(raw: unknown, have: Records): Rec | null {
       const e: EntryRec = {
         ...base, k: "entry", act: typeof r.act === "string" ? r.act : "idle", start: r.start,
         extras: strs(r.extras), title: typeof r.title === "string" && r.title.trim() ? r.title : null,
+        ctx: typeof r.ctx === "string" && r.ctx ? r.ctx : null,
       };
       if (typeof r.plan === "string") e.plan = r.plan;
       return e;
@@ -112,6 +123,17 @@ export function keep(raw: unknown, have: Records): Rec | null {
       if (r.del) return { ...base, del: true };
       if (typeof r.set !== "string" || typeof r.z !== "string" || !isNum(r.i) || !isNum(r.n) || !isNum(r.at)) return null;
       return { ...base, k: "movies", set: r.set, i: r.i, n: r.n, at: r.at, z: r.z } as MoviesRec;
+    case "mood": {
+      if (r.del) return { ...base, del: true };
+      return {
+        ...base, k: "mood", name: String(r.name ?? ""), level: isNum(r.level) ? r.level : 3, emoji: String(r.emoji ?? ""),
+        pos: isNum(r.pos) ? r.pos : 0, archived: r.archived === true,
+      } as MoodRec;
+    }
+    case "link": {
+      if (r.del) return { ...base, del: true };
+      return { ...base, k: "link", title: String(r.title ?? ""), kind: String(r.kind ?? "other"), archived: r.archived === true } as LinkRec;
+    }
     default:
       return null;
   }
@@ -154,22 +176,11 @@ export function prune(records: Records, now: number): Records {
   return out;
 }
 
-export interface Request { key: string; dev: string; push: Rec[]; since: number; limit: number; epoch: number }
+export interface Request { key: string; dev: string; push: object[]; since: number; limit: number; epoch: number }
 export interface Reply { ok: boolean; error?: string; seq?: number; last?: number; more?: boolean; changes?: unknown[]; epoch?: number; sheetUrl?: string }
 
-/** Records sent in one request, at most, and roughly how much text. */
-export const PUSH_MAX = 50;
-export const PUSH_CHARS = 200_000;
-
-/** The next request: what's waiting to be sent (movies only), and the next read. */
-export function nextRequest(st: HubState, key: string, dev: string, waiting: Rec[] = []): Request {
-  const push: Rec[] = [];
-  let size = 0;
-  for (const r of waiting) {
-    size += JSON.stringify(r).length;
-    if (push.length && (push.length >= PUSH_MAX || size > PUSH_CHARS)) break;
-    push.push(r);
-  }
+/** The next request: `push` first (the doing ring's answers), then read from the cursor. */
+export function nextRequest(st: HubState, key: string, dev: string, push: object[] = []): Request {
   return { key, dev, push, since: st.since, limit: PAGE, epoch: st.epoch };
 }
 
