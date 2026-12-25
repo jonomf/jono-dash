@@ -117,3 +117,7 @@ legend{font-weight:700;padding:0 6px}
 label.check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}
 label.check input{width:20px;height:20px;min-height:0}
 code{font-size:.92em;overflow-wrap:anywhere}
+
+/* two lists side by side in a wide tile */
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px}
+.list.two-col li{grid-template-columns:minmax(0,1fr) auto}

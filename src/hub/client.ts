@@ -1,7 +1,7 @@
 // Talks to the Now hub: settings, the saved copy of what's been read, the outbox, and the requests.
 // Rules live in records.ts and outbox.ts. The URL and key stay in this browser's localStorage only:
 // never in the source, the URL bar, logs or messages. Jono Dash reads the log, and writes the doing
-// ring's answers (src/logic/doing.ts) and its own movie records (`save`): kept in the outbox, pushed
+// ring's answers (src/logic/doing.ts) and its own movie and recipe records (`save`): kept in the outbox, pushed
 // first at the next sync.
 import { batch, enqueue, front, local, sent, stamp, type OutRec } from "./outbox.ts";
 import { applyReply, emptyState, nextRequest, problemOf, prune, READS, type HubState, type Problem, type Records, type Reply, type Request } from "./records.ts";
@@ -155,7 +155,7 @@ export class HubClient {
     return reply;
   }
 
-  /** The Movies page's records: kept and sent like the doing ring's. */
+  /** The Movies and Cooking pages' records: kept and sent like the doing ring's. */
   save(recs: (Record<string, unknown> & { k: string; id: string })[]) { this.record(recs); }
 
   /**

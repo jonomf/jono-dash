@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cooking · Jono Dash</title>
+<meta name="description" content="Recipes you know, and recipes you want to try.">
+<meta name="theme-color" content="#2f5d7c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  // theme and look before first paint, so nothing flashes
+  try {
+    var t = localStorage.getItem("jonodash:theme"), l = localStorage.getItem("jonodash:look");
+    if (t === "fog" || t === "panel" || t === "canopy") document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.look = l === "dark" || l === "light" ? l : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
+      <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
+        <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
+      </select></label>
+      <button class="ibtn" id="look" type="button" aria-label="Switch light or dark"></button>
+      <a class="ibtn" href="./#settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+    </div>
+    <h1 class="hi">Cooking</h1>
+    <p class="date" id="lede">Opening your recipes…</p>
+    <button class="sync off" id="sync" type="button"><i></i><span>Not connected</span></button>
+  </div>
+</header>
+<nav class="secs" aria-label="Sections"><div class="wrap"><a href="#know">Recipes you know</a><a href="#try">Want to try</a><a href="#add">Add a recipe</a></div></nav>
+<main>
+  <div class="wrap finder" id="finder" hidden>
+    <input class="field" type="search" id="q" placeholder="Search names and ingredients" aria-label="Search your recipes by name or ingredient">
+    <button class="btn primary" type="button" id="pickb">Pick one for me</button>
+  </div>
+  <section class="sec" id="know"><div class="wrap">
+    <h2>Recipes you know <small id="kn"></small></h2>
+    <div id="klist"></div>
+  </div></section>
+  <section class="sec alt" id="try"><div class="wrap">
+    <h2>Recipes you want to try <small id="tn"></small></h2>
+    <div id="tlist"></div>
+  </div></section>
+  <section class="sec" id="add"><div class="wrap">
+    <h2>Add a recipe</h2>
+    <form id="addf" class="addr">
+      <label>Name<input class="field" type="text" id="at" required maxlength="200" autocomplete="off"></label>
+      <label>Link, if it has one<input class="field" type="text" inputmode="url" id="au" autocomplete="off" spellcheck="false"></label>
+      <div class="cta"><button class="btn primary" type="submit" data-as="try">Want to try</button><button class="btn" type="submit" data-as="know">I know it</button></div>
+    </form>
+    <p class="fine" id="aok" role="status"></p>
+  </div></section>
+</main>
+<footer class="wrap" style="padding-top:24px"><label class="loadf">Load a recipes file<input type="file" id="file" accept=".json,application/json"></label> <span id="fmsg" role="status"></span></footer>
+<div id="sh"><div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></aside></div>
+<script type="module" src="./src/cooking/page.ts"></script>
+</body>
+</html>

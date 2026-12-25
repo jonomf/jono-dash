@@ -12,6 +12,7 @@ Tiles today:
 | **Now** | what's on and since when, today's time by group (from 4am), the last few entries | the hub's log sheet |
 | **Plan** | the Backplan plan under way: current and next step, progress, anything running late | [Backplan](https://jonomf.github.io/backplan-app/) |
 | **Movies** | what's due or ready at the library, the best ones ready to stream | the [Movies page](movies.html) here |
+| **Cooking** | the newest recipes to try, the ones you know that have waited longest | the [Cooking page](cooking.html) here |
 | Garden, Library, Projects | coming | |
 
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
@@ -24,8 +25,8 @@ with the last synced data.
 ## No personal data in here
 
 This repo and its site are public. Nothing personal is in the source, the tests or the build:
-everything comes from the Now hub at run time, read with the key saved in your browser (movies are
-loaded once from a file you keep, never from here). Tests and
+everything comes from the Now hub at run time, read with the key saved in your browser (movies and
+recipes are loaded from files you keep, never from here). Tests and
 screenshots use invented data only.
 
 CI checks it: set a repo secret **`PERSONAL_TERMS`** (Settings → Secrets and variables → Actions →
@@ -43,7 +44,7 @@ The same hub as Now and Backplan (see `hub/PROTOCOL.md` in the now-widget repo).
 4. **Test connection**, then **Save**.
 
 The address and key are kept in this browser's localStorage only, never in the URL or anywhere
-else. The dashboard reads the hub's log, and writes only its own movie records to it. It syncs on open, when the
+else. The dashboard reads the hub's log, and writes only its own movie and recipe records to it. It syncs on open, when the
 window gets focus, and every minute while it's visible. **Disconnect** removes the address, key
 and the synced copy from the browser.
 
@@ -54,6 +55,12 @@ been seen with notes, lists being worked through. Load your movies file on it on
 connected to the hub: it goes to the hub, and every other connected device gets it. Changes save the same
 way, and wait in the browser when the hub can't be reached. The data, and how to refresh where things are
 showing: [docs/movies.md](docs/movies.md).
+
+## Cooking
+
+`cooking.html`: recipes you know and recipes you want to try, with ingredients, steps, notes and the days you
+cooked them. Search looks in the ingredients too. **Cooked it today** on one you wanted to try moves it to the ones
+you know. The data, and loading a recipes file: [docs/cooking.md](docs/cooking.md).
 
 ## Install it as an app
 
@@ -162,7 +169,7 @@ cached by the service worker; hub data is never cached there (it lives in localS
 
 2. Import it in `src/tiles/index.ts` and add it to the list. That's all.
 
-A full page of its own (like `movies.html`) goes in `vite.config.ts`'s inputs and starts from `src/frame.ts`.
+A full page of its own (like `movies.html` or `cooking.html`) goes in `vite.config.ts`'s inputs and starts from `src/frame.ts`.
 
 Rules: escape anything that comes from the hub with `esc`; colours and fonts only through the
 theme tokens (`src/styles/themes.css`); anything with times hands them out as blocks

@@ -141,7 +141,7 @@ $("#testHub").addEventListener("click", async () => {
   say(t.text, t.ok);
 });
 $("#forget").addEventListener("click", () => {
-  if (!confirm("Disconnect this browser from the hub? The address, key and synced copy are removed from this browser" + (hub.view().waiting ? ", with movie changes the hub doesn't have yet." : "."))) return;
+  if (!confirm("Disconnect this browser from the hub? The address, key and synced copy are removed from this browser" + (hub.view().waiting ? ", with changes the hub doesn't have yet." : "."))) return;
   hub.disconnect();
   dlg.close();
 });

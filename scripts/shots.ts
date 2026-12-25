@@ -59,7 +59,7 @@ async function mock(page: Page, opts: { hubDown?: boolean; pushed?: any[] } = {}
     if (opts.hubDown) return route.abort();
     const body = JSON.parse(route.request().postData() || "{}");
     if (body.key !== "test-key") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, error: "wrong key" }) });
-    for (const r of body.push ?? []) { log.push(r); opts.pushed?.push(r); if (/^movies?$/.test((r as { k?: string }).k ?? "")) LOG.push(r); } // movies show on the next device too
+    for (const r of body.push ?? []) { log.push(r); opts.pushed?.push(r); if (/^(movies?|recipe)$/.test((r as { k?: string }).k ?? "")) LOG.push(r); } // movies and recipes show on the next device too
     const since = body.epoch === 1 ? body.since : 0;
     const page = log.slice(since, since + body.limit).map((r, i) => ({ ...r, seq: since + i + 1 }));
     const seq = since + page.length;
@@ -166,6 +166,53 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     if (wide > 0) problems.push(`movies ${size.name}: scrolls sideways by ${wide}px`);
     problems.push(...errors.map((e) => `movies ${size.name}: ${e}`));
     await page.screenshot({ path: `${OUT}/movies-${size.name}.png`, fullPage: true });
+    await ctx.close();
+  }
+}
+
+// the Cooking page: load a file (invented recipes), cook one, add one, edit it, and see it all on another device
+{
+  const names = ["Moon Soup", "Cloud Pie", "Fog Cake", "Bay Stew", "Pretend Noodles", "Lantern Rice"];
+  const recipes = Object.fromEntries(names.map((t, i) => [t.toLowerCase().replace(" ", "-"), { t, st: i % 2 ? "know" : "try", from: i % 3 ? "" : "A friend", url: i % 3 ? "https://example.com/recipe" : "", mins: 20 + i * 15, serves: "4",
+    ing: "2 cups stardust\n1 onion\nSauce:\n1 spoon fog", steps: "Chop the onion.\nStir everything together and wait until it glows.", note: "Made up.", fav: i === 1 ? 1 : 0, cooked: i % 2 ? [`2026-0${i}-12`] : [] }]));
+  const text = JSON.stringify({ kind: "jono-recipes", recipes });
+  for (const size of sizes) for (const look of ["light", "dark"]) {
+    const tag = `cooking-${size.name}-${look}`, first = size.name === "phone" && look === "light";
+    const { ctx, page, errors } = await open(size, look, look === "dark" ? "canopy" : "fog");
+    await page.goto("http://local.test/cooking.html");
+    if (first) {
+      await page.setInputFiles("#file", { name: "r.json", mimeType: "application/json", buffer: Buffer.from(text) });
+      await page.waitForSelector("#tlist .rc");
+      await page.click('#tlist [data-k="moon-soup"]');
+      await page.click("[data-cook]");
+      await page.waitForSelector('#klist [data-k="moon-soup"]', { state: "attached" });
+      await page.click("#close");
+      await page.fill("#at", "Typed Toast");
+      await page.fill("#au", "example.com/toast");
+      await page.click('[data-as="try"]');
+      await page.click("[data-addk]");
+      await page.fill('[name="ing"]', "2 slices bread");
+      await page.keyboard.press("Escape"); // closing keeps what was typed
+      await page.fill("#q", "bread");
+      if ((await page.locator("main .rc").count()) !== 1) problems.push(`${tag}: searching an ingredient didn't find the one recipe`);
+      await page.fill("#q", "");
+      await page.waitForFunction(() => localStorage.getItem("jonodash:hub:outbox") === "[]");
+    }
+    await page.waitForSelector('#tlist [data-k="typed-toast"]');
+    if (!(await page.$('#klist [data-k="moon-soup"]'))) problems.push(`${tag}: the cooked recipe isn't with the known ones`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) problems.push(`${tag}: scrolls sideways by ${wide}px`);
+    await page.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
+    await page.click('[data-k="moon-soup"]');
+    await page.check("[data-tick]");
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `${OUT}/${tag}-open.png` });
+    await page.click("[data-edit]");
+    await page.screenshot({ path: `${OUT}/${tag}-edit.png` });
+    await page.click("[data-cancel]");
+    await page.click("#close");
+    if (size.name === "desktop") { await page.goto("http://local.test/"); await page.waitForSelector(".duo"); await page.screenshot({ path: `${OUT}/${tag}-tile.png`, fullPage: true }); }
+    problems.push(...errors.map((e) => `${tag}: ${e}`));
     await ctx.close();
   }
 }

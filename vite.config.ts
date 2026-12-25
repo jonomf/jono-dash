@@ -41,6 +41,6 @@ export default defineConfig({
   build: {
     target: "es2022", sourcemap: false,
     // the dashboard, its pages, and the doing ring by itself (the laptop app's ring window)
-    rolldownOptions: { input: ["index.html", "movies.html", "day.html", "ring.html"] },
+    rolldownOptions: { input: ["index.html", "movies.html", "cooking.html", "day.html", "ring.html"] },
   },
 });

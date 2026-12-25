@@ -1,4 +1,4 @@
-/* The Movies page. Colours, fonts and radii come from themes.css tokens only. */
+/* The Movies page; the Cooking page uses its sections, chips, fields and side panel too. Colours, fonts and radii come from themes.css tokens only. */
 html{scroll-padding-top:76px}
 .secs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .secs .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px;scrollbar-width:none}

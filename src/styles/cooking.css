@@ -1,0 +1,44 @@
+/* The Cooking page, on top of movies.css. Colours, fonts and radii come from themes.css tokens only. */
+main .sec h2{margin-bottom:16px}
+.sec h2 small{font:500 .7em var(--f-body);color:var(--mut);letter-spacing:0;margin-left:6px}
+.finder{display:flex;flex-wrap:wrap;gap:10px;padding-top:24px}
+.finder[hidden]{display:none}
+.finder .field{flex:1 1 240px;max-width:460px}
+.finder+.sec{padding-top:24px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.rc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;cursor:pointer;min-height:96px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:var(--r-sm)}
+.alt .rc{background:var(--bg)}
+#try .rc{border-top-color:var(--gold)}
+@media(hover:hover){.rc:hover{border-color:var(--accent)}}
+.rc.picked{outline:3px solid var(--gold);outline-offset:2px}
+.rc .t{font:700 18px/1.22 var(--f-head);margin-bottom:3px;overflow-wrap:anywhere}
+.rc .m{font-size:14px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
+.rc .w{font-size:14px;font-weight:700;color:var(--accent)}
+.rc .fv{font-size:13px;font-weight:700;background:var(--soft);border-radius:99px;padding:2px 10px;margin-top:5px}
+.addr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;max-width:960px;margin-bottom:12px}
+.addr label{display:grid;gap:6px;font-weight:700}
+.addr .field{font-weight:400}
+@media(max-width:760px){.addr{grid-template-columns:minmax(0,1fr)}}
+/* one recipe: read at arm's length, so larger than the rest of the page */
+#sheet{width:min(600px,100%)}
+#sheet h2{font-size:clamp(26px,4vw,32px);overflow-wrap:anywhere}
+.sheet h3{font:700 20px/1.2 var(--f-head);letter-spacing:0;text-transform:none;color:var(--ink);margin:26px 0 8px}
+.sheet h4{font:700 16px/1.3 var(--f-body);margin:14px 0 4px}
+.sbar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:16px}
+.note{white-space:pre-line;overflow-wrap:anywhere}
+.ing label{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:9px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.4;cursor:pointer}
+.ing input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
+.ing span{overflow-wrap:anywhere}
+.ing :checked+span{color:var(--mut);text-decoration:line-through}
+.steps ol{margin:0;padding-left:1.5em}
+.steps li{font-size:18px;line-height:1.5;margin-bottom:12px;padding-left:4px;overflow-wrap:anywhere}
+.steps li::marker{font-weight:700;color:var(--accent)}
+.days{margin-top:12px}
+.dayx{min-height:44px;padding:0 6px;background:none;border:0;cursor:pointer;color:var(--ink)}
+.stat{margin:20px 0}
+.ef{display:grid;gap:16px}
+.ef label{display:grid;gap:6px;font-weight:700;align-content:start}
+.ef .field{font-weight:400}
+.ef .fine{font-weight:400}
+.bad{color:var(--warn)}
+.btn:disabled{opacity:.6;cursor:default}
