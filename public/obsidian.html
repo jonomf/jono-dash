@@ -15,20 +15,29 @@ body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(-
 main{padding:24px;max-width:34em;text-align:center}
 h1{font-size:26px;line-height:1.2;margin:0 0 20px;overflow-wrap:anywhere}
 a{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--go);color:var(--on);font-weight:700;text-decoration:none}
-a[hidden]{display:none}
+a[hidden],button[hidden]{display:none}
+button{font:inherit;color:var(--mut);background:none;border:0;text-decoration:underline;min-height:44px;cursor:pointer}
 p{color:var(--mut)}
 </style>
 </head>
 <body>
-<main><h1 id="t">No note in this link</h1><a id="go" hidden>Open in Obsidian</a><p id="m">Open this page from a note link.</p></main>
+<main><h1 id="t">No note in this link</h1><a id="go" hidden>Open in Obsidian</a><p id="m">Open this page from a note link.</p><button id="k" type="button" hidden>Keep it open</button></main>
 <script>
 {
   const q=new URLSearchParams(location.hash.slice(1).replace(/\+/g,'%2B')),v=q.get('v'),f=q.get('f');
   if(f){
     const u='obsidian://open?'+(v?'vault='+encodeURIComponent(v)+'&':'')+'file='+encodeURIComponent(f),a=document.getElementById('go');
     document.getElementById('t').textContent=f;a.href=u;a.hidden=false;
-    document.getElementById('m').textContent='Obsidian should be opening. If your browser asks, allow it. You can close this tab afterwards.';
-    addEventListener('load',()=>setTimeout(()=>{location.href=u},50));
+    /* Close the tab once Obsidian has been asked for: 4 seconds later, or a moment after you come back to it. Not at once,
+       because that would cancel the browser's "open this app?" prompt. Browsers only allow it in a tab that has no history. */
+    const m=document.getElementById('m'),k=document.getElementById('k');let left=false,stay=false,t=0;
+    m.textContent='Obsidian should be opening. If your browser asks, allow it. This tab closes itself.';k.hidden=false;
+    const shut=()=>{window.close();setTimeout(()=>{k.hidden=true;m.textContent='You can close this tab now.'},400)};
+    const later=ms=>{clearTimeout(t);if(!stay)t=setTimeout(shut,ms)};
+    const back=()=>{if(left)later(700)};
+    k.onclick=()=>{stay=true;clearTimeout(t);k.hidden=true;m.textContent='Staying open.'};
+    addEventListener('blur',()=>{left=true});addEventListener('focus',back);
+    addEventListener('load',()=>setTimeout(()=>{location.href=u;later(4000)},50));
   }
 }
 </script>
