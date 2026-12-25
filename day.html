@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day · Jono Dash</title>
+<meta name="description" content="The day on a timeline: what was planned next to what was done.">
+<meta name="theme-color" content="#2f5d7c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  try {
+    var t = localStorage.getItem("jonodash:theme"), l = localStorage.getItem("jonodash:look");
+    if (t === "fog" || t === "panel" || t === "canopy") document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.look = l === "dark" || l === "light" ? l : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top day-top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
+      <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
+        <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
+      </select></label>
+      <button class="ibtn" id="look" type="button" aria-label="Switch light or dark"></button>
+    </div>
+    <a class="back" href="./">← Dashboard</a>
+    <h1 class="hi" id="title">Today</h1>
+    <p class="date" id="date"></p>
+    <button class="sync off" id="sync" type="button"><i></i><span>Not connected</span></button>
+  </div>
+</header>
+<main class="wrap day-main">
+  <div id="notice"></div>
+  <div class="dnav">
+    <div class="row" role="group" aria-label="Which day">
+      <button class="btn" id="prev" type="button" aria-label="Previous day">‹</button>
+      <button class="btn" id="today" type="button">Today</button>
+      <button class="btn" id="next" type="button" aria-label="Next day">›</button>
+    </div>
+    <div class="seg" role="group" aria-label="View">
+      <button class="btn" type="button" data-view="day" aria-pressed="true">Day</button>
+      <button class="btn" type="button" data-view="week" aria-pressed="false">Week</button>
+    </div>
+    <div class="seg" role="group" aria-label="Zoom">
+      <button class="btn" type="button" id="zoomOut" aria-label="Zoom out">−</button>
+      <button class="btn" type="button" id="zoomIn" aria-label="Zoom in">+</button>
+    </div>
+    <label class="zsel">Times in <select id="zone" aria-label="Show times in"></select></label>
+  </div>
+  <div class="day-layout">
+    <section class="tile cal-host" aria-label="Calendar"><div id="cal"></div></section>
+    <aside class="tile detail" aria-label="Details">
+      <div id="detail" role="status" aria-live="polite"><p class="muted">Tap or click a block to see it here.</p></div>
+      <div class="legend">
+        <h3>Reading it</h3>
+        <ul>
+          <li><i class="lg lg-ok"></i>Lines join a planned step to when you did it: on time</li>
+          <li><i class="lg lg-late"></i>started late</li>
+          <li><i class="lg lg-early"></i>started early (dashed)</li>
+          <li><i class="lg lg-missed"></i>planned, nothing logged</li>
+          <li><i class="lg lg-hatch"></i>slack, or paused</li>
+        </ul>
+        <p class="muted">Days start at 4am, like Now. Arrow keys move between blocks.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<script type="module" src="./src/calendar/dash/day-page.ts"></script>
+</body>
+</html>

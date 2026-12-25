@@ -1,4 +1,5 @@
 // Tile: Plan. The Backplan plan under way: current and next step, progress, a link into Backplan.
+import { planStrip } from "../calendar/dash/tracks.ts";
 import type { Block } from "../logic/block.ts";
 import { activePlan, planView, STATUS_LABEL, type ViewStatus } from "../logic/plan.ts";
 import { clock, dur, MIN, wallOf, zoneName } from "../time.ts";
@@ -44,6 +45,7 @@ export const planTile: Tile = {
     const upcoming = v.blocks.filter((b) => b.end > ctx.now && b !== v.current && b !== v.next && b.kind !== "buffer").slice(0, 4);
     return `<div class="plan-head"><b class="pname">${esc(plan.name)}</b><span class="muted">${by}</span></div>
       <div class="prog"><span class="trk"><i class="fill" style="width:${pct}%"></i></span><span class="val">${v.done} of ${v.total} steps</span></div>
+      ${planStrip(ctx.records, plan, ctx.now, tz, ctx.tz)}
       ${late}
       ${step("Now", v.current)}
       ${step("Next", v.next)}

@@ -24,7 +24,8 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // the hub and everything else: straight to the network
   if (req.mode === "navigate") {
     // the page: fresh when online, the cached shell when not
-    e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")).then((r) => r || caches.match("./"))));
+    e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true })
+      .then((r) => r || caches.match("./index.html", { ignoreSearch: true })).then((r) => r || caches.match("./"))));
     return;
   }
   // the shell's own files (hashed names): cache first, and keep any not cached yet (another font subset)

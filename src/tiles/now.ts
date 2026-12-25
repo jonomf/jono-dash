@@ -1,4 +1,5 @@
 // Tile: Now. What's on and since when, today's time by group, the last few entries. Read-only.
+import { nowStrip } from "../calendar/dash/tracks.ts";
 import { nowOn, recent, today } from "../logic/now.ts";
 import { clock, dur } from "../time.ts";
 import { esc, type Tile, type TileContext } from "./registry.ts";
@@ -28,6 +29,7 @@ export const nowTile: Tile = {
          <span>since ${clock(on.block.start, ctx.tz)} · ${dur(on.block.end - on.block.start)}</span></div></div>`
       : `<div class="on idle"><span class="em" aria-hidden="true">·</span><div><b>Nothing on</b><span>${last[0] ? `since ${clock(last[0].start, ctx.tz)}` : "No entries yet"}</span></div></div>`;
     return `${head}
+      ${nowStrip(ctx.records, ctx.now, ctx.tz)}
       <h3>Today <span class="muted">${dur(t.logged)} logged since ${clock(t.from, ctx.tz)}</span></h3>
       ${bars(t.groups, t.logged)}
       ${last.length ? `<h3>Last entries</h3><ul class="list">${last.map((b) => `

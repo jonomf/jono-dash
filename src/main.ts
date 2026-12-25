@@ -1,5 +1,6 @@
 // The dashboard: tiles and settings. What it shares with other pages is in frame.ts; tiles live in src/tiles/.
 import { $, hub, start, syncLine } from "./frame.ts";
+import "./calendar/calendar.css";
 import { problemText, testText, urlProblem } from "./hub/records.ts";
 import { TILES } from "./tiles/index.ts";
 import { arrange, esc, type TileContext } from "./tiles/registry.ts";
