@@ -59,7 +59,7 @@ async function mock(page: Page, opts: { hubDown?: boolean; pushed?: any[] } = {}
     if (opts.hubDown) return route.abort();
     const body = JSON.parse(route.request().postData() || "{}");
     if (body.key !== "test-key") return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, error: "wrong key" }) });
-    for (const r of body.push ?? []) { log.push(r); opts.pushed?.push(r); if (/^(movies?|recipe)$/.test((r as { k?: string }).k ?? "")) LOG.push(r); } // movies and recipes show on the next device too
+    for (const r of body.push ?? []) { log.push(r); opts.pushed?.push(r); if (/^(movies?|recipe|doc)$/.test((r as { k?: string }).k ?? "")) LOG.push(r); } // what the pages save shows on the next device too
     const since = body.epoch === 1 ? body.since : 0;
     const page = log.slice(since, since + body.limit).map((r, i) => ({ ...r, seq: since + i + 1 }));
     const seq = since + page.length;
@@ -212,6 +212,34 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     await page.click("[data-cancel]");
     await page.click("#close");
     if (size.name === "desktop") { await page.goto("http://local.test/"); await page.waitForSelector(".duo"); await page.screenshot({ path: `${OUT}/${tag}-tile.png`, fullPage: true }); }
+    problems.push(...errors.map((e) => `${tag}: ${e}`));
+    await ctx.close();
+  }
+}
+
+// Trips, Inventory and Books: load a file (invented things), pack one, and see it on another device
+{
+  const file = { kind: "jono-things", at: "2026-06-01T00:00:00.000Z", docs: {
+    inventory: Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`thing-${i}`, { name: `Pretend Thing ${i + 1}`, group: i % 2 ? "Gear" : "Computers", kind: i % 2 ? "audio" : "laptop", status: i ? (i % 5 ? "have" : "coming") : "active", ...(i ? {} : { slot: "Main" }), place: i % 3 ? "Moon Base" : "Mars Shed", placeAt: i % 4 ? "2026-05-30" : "2025-01" }])),
+    trips: { moon: { name: "Moon trip", start: "2026-06-12", end: "2026-06-15", from: "Earth", to: "Moon", legs: { a: { type: "flight", title: "MB 1", from: "SFO", to: "BOS", dep: "2026-06-12T09:00", arr: "2026-06-12T17:30", conf: "ABC123" } }, todo: { x: { t: "Wave at the moon", o: 1 } } } },
+    packing: { usual: { secs: ["Clothes", "Electronics"], cities: ["Earth", "Moon"], items: { hat: { n: "Hat", sec: "Clothes", o: 1 }, lamp: { n: "Pretend Thing 2", sec: "Electronics", inv: "thing-1", o: 2 } } } },
+    books: { one: { t: "Pretend Book One", a: "A. Writer", st: "read", r: 1, note: "Made up.", ser: "Pretend", n: 1 }, two: { t: "Pretend Book Two", a: "A. Writer", st: "reading", due: "2026-06-12", ser: "Pretend", n: 2, src: "libby" }, three: { t: "Another", st: "want" } },
+  } };
+  for (const [n, size] of sizes.entries()) for (const look of n ? ["light", "dark"] : ["light"]) for (const name of ["trips", "inventory", "books"]) {
+    const { ctx, page, errors } = await open(size, look, look === "dark" ? "canopy" : "fog");
+    const tag = `${name}-${size.name}-${look}`;
+    await page.goto(`http://local.test/${name}.html`);
+    if (!n && name === "trips") {
+      await page.waitForSelector("#empty:not([hidden])");
+      await page.setInputFiles("input[data-things]", { name: "t.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+      await page.click('[data-ln="lamp"]');
+      await page.waitForFunction(() => localStorage.getItem("jonodash:hub:outbox") === "[]");
+    }
+    await page.waitForSelector(name === "trips" ? '[data-ln="lamp"][aria-checked="true"]' : name === "inventory" ? '#places [data-k="thing-1"]' : '#reading [data-k="two"]', { state: "attached" });
+    if (name === "inventory" && !(await page.textContent("#places"))?.includes("My Backpack")) problems.push(`${tag}: the packed thing didn't move to the bag`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) problems.push(`${tag}: scrolls sideways by ${wide}px`);
+    await page.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
     problems.push(...errors.map((e) => `${tag}: ${e}`));
     await ctx.close();
   }

@@ -3,8 +3,9 @@ dist/
 shots/
 *.log
 .env*
-# movies files and pulls are personal
+# movies and things files, and pulls, are personal
 *movies*.json
+*things*.json
 jw.json
 lib.json
 posters.json

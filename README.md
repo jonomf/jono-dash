@@ -13,7 +13,10 @@ Tiles today:
 | **Plan** | the Backplan plan under way: current and next step, progress, anything running late | [Backplan](https://jonomf.github.io/backplan-app/) |
 | **Movies** | what's due or ready at the library, the best ones ready to stream | the [Movies page](movies.html) here |
 | **Cooking** | the newest recipes to try, the ones you know that have waited longest | the [Cooking page](cooking.html) here |
-| Garden, Library, Projects | coming | |
+| **Trips** | the trip under way or next: travel, packing, to-dos | the [Trips page](trips.html) here |
+| **Inventory** | where things are, spots to confirm, what's coming | the [Inventory page](inventory.html) here |
+| **Books** | what's in progress or on loan, what's up next | the [Books page](books.html) here |
+| Garden, Projects | coming | |
 
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
 what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component
@@ -25,8 +28,8 @@ with the last synced data.
 ## No personal data in here
 
 This repo and its site are public. Nothing personal is in the source, the tests or the build:
-everything comes from the Now hub at run time, read with the key saved in your browser (movies and
-recipes are loaded from files you keep, never from here). Tests and
+everything comes from the Now hub at run time, read with the key saved in your browser (movies,
+recipes, trips, things and books are loaded from files you keep, never from here). Tests and
 screenshots use invented data only.
 
 CI checks it: set a repo secret **`PERSONAL_TERMS`** (Settings → Secrets and variables → Actions →
@@ -44,9 +47,11 @@ The same hub as Now and Backplan (see `hub/PROTOCOL.md` in the now-widget repo).
 4. **Test connection**, then **Save**.
 
 The address and key are kept in this browser's localStorage only, never in the URL or anywhere
-else. The dashboard reads the hub's log, and writes only its own movie and recipe records to it. It syncs on open, when the
-window gets focus, and every minute while it's visible. **Disconnect** removes the address, key
-and the synced copy from the browser.
+else. The dashboard reads the hub's log, and writes only what you change on its own pages and what you
+answer on the doing ring (below), exactly as Now would. Changes made offline wait in an outbox and are
+pushed first at the next sync. It syncs on open, when the window gets focus, and every minute while it's
+visible. **Disconnect** removes the address, key, the synced copy and anything still waiting from the
+browser.
 
 ## Movies
 
@@ -62,12 +67,14 @@ showing: [docs/movies.md](docs/movies.md).
 cooked them. Search looks in the ingredients too. **Cooked it today** on one you wanted to try moves it to the ones
 you know. The data, and loading a recipes file: [docs/cooking.md](docs/cooking.md).
 
-## Install it as an app
+## Trips, Inventory and Books
 
-else. The dashboard reads, and writes only what you answer on the doing ring (below), exactly as
-Now would. Answers made offline wait in an outbox and are pushed first at the next sync. It syncs
-on open, when the window gets focus, and every minute while it's visible. **Disconnect** removes
-the address, key, the synced copy and anything still waiting from the browser.
+- `trips.html`: flights and stays with codes to copy, to-dos, and one packing list each way. Ticking a thing that's in
+  your inventory moves it to the bag you picked; unticking puts it back.
+- `inventory.html`: what you have by role, where each thing is, and when that was last confirmed.
+- `books.html`: in progress, loans with due days, up next, series, and what you thought.
+
+They share one kind of hub record and one file to load, once: [docs/things.md](docs/things.md).
 
 ## The doing ring: "What are you doing?"
 

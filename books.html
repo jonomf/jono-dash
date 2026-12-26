@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Books · Jono Dash</title>
+<meta name="description" content="What you’re reading, what you’ve read and what you want to read.">
+<meta name="theme-color" content="#2f5d7c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  // theme and look before first paint, so nothing flashes
+  try {
+    var t = localStorage.getItem("jonodash:theme"), l = localStorage.getItem("jonodash:look");
+    if (t === "fog" || t === "panel" || t === "canopy") document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.look = l === "dark" || l === "light" ? l : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
+      <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
+        <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
+      </select></label>
+      <button class="ibtn" id="look" type="button" aria-label="Switch light or dark"></button>
+      <a class="ibtn" href="./#settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+    </div>
+    <h1 class="hi">Books</h1>
+    <p class="date" id="lede">Opening your books…</p>
+    <div class="cta hlinks"><a class="ibtn" href="https://read.amazon.com/kindle-library" target="_blank" rel="noopener">Kindle</a><a class="ibtn" href="https://www.audible.com/library/titles" target="_blank" rel="noopener">Audible</a><a class="ibtn" href="https://libbyapp.com/shelf" target="_blank" rel="noopener">Libby</a></div>
+    <button class="sync off" id="sync" type="button"><i></i><span>Not connected</span></button>
+  </div>
+</header>
+<nav class="secs" id="secs" aria-label="Sections"><div class="wrap"><a href="#now">In progress</a><a href="#next">Up next</a><a href="#all">All your books</a><a href="#thought">What you thought</a><a href="#add">Add a book</a></div></nav>
+<main>
+  <section class="sec" id="now"><div class="wrap">
+    <h2>In progress</h2>
+    <p class="sub">What you’re reading or listening to, and loans with the day they’re due.</p>
+    <div id="reading"></div>
+  </div></section>
+  <section class="sec alt" id="next"><div class="wrap">
+    <h2>Up next</h2>
+    <p class="sub">Books you want, and ones on hold.</p>
+    <div id="wanted"></div>
+  </div></section>
+  <section class="sec" id="series" hidden><div class="wrap">
+    <h2>Series</h2>
+    <div class="lists" id="slist" style="margin-top:14px"></div>
+  </div></section>
+  <section class="sec alt" id="all"><div class="wrap">
+    <h2>All your books</h2>
+    <div class="find"><input class="field" type="search" id="q" placeholder="Search titles, authors, series, notes" aria-label="Search your books"><div class="chips" id="cf"></div></div>
+    <div id="coll"></div>
+  </div></section>
+  <section class="sec" id="thought" hidden><div class="wrap">
+    <h2>What you thought</h2>
+    <ul class="log said" id="said" style="margin-top:14px"></ul>
+  </div></section>
+  <section class="sec alt" id="add"><div class="wrap">
+    <h2>Add a book</h2>
+    <form id="addf" class="addt">
+      <label>Title<input class="field" type="text" id="at" required maxlength="300" autocomplete="off"></label>
+      <label>Author<input class="field" type="text" id="aa" maxlength="200" autocomplete="off"></label>
+      <label>What is it?<select class="sel" id="as"><option value="want">Want to read</option><option value="reading">Reading now</option><option value="loan">Borrowed</option><option value="read">You’ve read it</option></select></label>
+      <label>Where is it?<select class="sel" id="aw"></select></label>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <p class="fine" id="aok" role="status"></p>
+    <p class="fine">Covers come from Open Library, which is asked for the title and author when you add a book.</p>
+  </div></section>
+</main>
+<footer class="wrap" style="padding-top:24px"><span id="load"></span> <span id="fmsg" role="status"></span></footer>
+<div id="sh"><div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></aside></div>
+<script type="module" src="./src/things/books-page.ts"></script>
+</body>
+</html>

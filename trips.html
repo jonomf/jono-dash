@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trips · Jono Dash</title>
+<meta name="description" content="Travel, to-dos and a packing list for each trip.">
+<meta name="theme-color" content="#2f5d7c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  // theme and look before first paint, so nothing flashes
+  try {
+    var t = localStorage.getItem("jonodash:theme"), l = localStorage.getItem("jonodash:look");
+    if (t === "fog" || t === "panel" || t === "canopy") document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.look = l === "dark" || l === "light" ? l : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
+      <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
+        <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
+      </select></label>
+      <button class="ibtn" id="look" type="button" aria-label="Switch light or dark"></button>
+      <a class="ibtn" href="./#settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </a>
+    </div>
+    <h1 class="hi">Trips</h1>
+    <p class="date" id="lede">Opening your trips…</p>
+    <div class="trips" id="trips"></div>
+    <button class="sync off" id="sync" type="button"><i></i><span>Not connected</span></button>
+  </div>
+</header>
+<nav class="secs" id="secs" aria-label="Sections"><div class="wrap"><a href="#trip">Travel and to-dos</a><a href="#packing">Packing</a></div></nav>
+<main>
+  <div class="wrap empty" id="empty" hidden></div>
+  <div id="page" hidden>
+    <section class="sec"><div class="wrap" id="trip"></div></section>
+    <section class="sec alt"><div class="wrap" id="packing"></div></section>
+  </div>
+</main>
+<footer class="wrap" style="padding-top:24px"><span id="load"></span> <span id="fmsg" role="status"></span></footer>
+<div id="sh"><div class="scrim" id="scrim"></div><aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st"></aside></div>
+<script type="module" src="./src/things/trips-page.ts"></script>
+</body>
+</html>

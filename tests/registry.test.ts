@@ -20,8 +20,8 @@ test("arrange: saved order first, new tiles after, unknown ids ignored, hidden l
   assert.deepEqual(arrange(list, [], ["plan"]).map((x) => x.id), ["now", "garden", "library"]);
 });
 
-test("the dashboard's tiles: now, plan, movies, cooking, then the coming slots, all drawable with no data", () => {
-  assert.deepEqual(TILES.map((x) => x.id), ["now", "plan", "movies", "cooking", "garden", "library", "projects"]);
+test("the dashboard's tiles: now, plan, the pages here, then the coming slots, all drawable with no data", () => {
+  assert.deepEqual(TILES.map((x) => x.id), ["now", "plan", "trips", "inventory", "movies", "cooking", "books", "garden", "projects"]);
   const ctx: TileContext = { records: {}, now: Date.UTC(2026, 5, 10, 18), tz: "UTC", connected: true, lastSync: null, sheetUrl: null };
   for (const tile of TILES) {
     assert.equal(typeof tile.today(ctx), "string");

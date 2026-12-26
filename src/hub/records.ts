@@ -4,9 +4,10 @@
 // Jono Dash keeps `act` (name, emoji, colour, group, order, shown, archived), `entry` (act, start,
 // extras, title, context, plan), `plan` and `step` records, plus what the doing ring needs to answer
 // like Now: `mood` (name, level, order) and `link` (title, kind, archived; only to find Mom for a
-// step with her lane), and its own `movie`, `movies` and `recipe` records (docs/movies.md, docs/cooking.md). Everything
+// step with her lane), and its own `movie`, `movies`, `recipe` and `doc` records (docs/movies.md, docs/cooking.md,
+// docs/things.md). Everything
 // else in the log (moments, diary days, trackers…) is skipped and never stored. It writes only
-// through the doing ring (src/logic/doing.ts) and the Movies and Cooking pages.
+// through the doing ring (src/logic/doing.ts) and the pages (movies, recipes, trips, inventory, books).
 
 export type StepStatus = "todo" | "doing" | "paused" | "done" | "skipped";
 const STATUSES: readonly string[] = ["todo", "doing", "paused", "done", "skipped"];
@@ -31,6 +32,8 @@ export interface MovieRec extends Rec { k: "movie"; c: Record<string, unknown> }
 export interface MoviesRec extends Rec { k: "movies"; set: string; i: number; n: number; at: number; z: string }
 /** One recipe, whole each time. Id `jonodash:recipe:<key>`. */
 export interface RecipeRec extends Rec { k: "recipe"; c: Record<string, unknown> }
+/** A document, or one part of one, whole each time: trips, packing, inventory, books. Id `jonodash:doc:<path>`. */
+export interface DocRec extends Rec { k: "doc"; c: Record<string, unknown> }
 export type Records = Record<string, Rec>;
 
 export interface HubState {
@@ -43,7 +46,7 @@ export interface HubState {
   reads: number;
 }
 /** Goes up when a kind is added to `keep`: a browser that read the log before then reads it once more from the start. */
-export const READS = 4;
+export const READS = 5;
 export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {}, reads: READS });
 
 export const PAGE = 500;
@@ -119,9 +122,10 @@ export function keep(raw: unknown, have: Records): Rec | null {
       } as StepRec;
     }
     case "movie":
+    case "doc":
     case "recipe":
       if (r.del) return { ...base, del: true };
-      return r.c && typeof r.c === "object" && !Array.isArray(r.c) ? ({ ...base, k: r.k, c: r.c } as MovieRec | RecipeRec) : null;
+      return r.c && typeof r.c === "object" && !Array.isArray(r.c) ? ({ ...base, k: r.k, c: r.c } as MovieRec | RecipeRec | DocRec) : null;
     case "movies":
       if (r.del) return { ...base, del: true };
       if (typeof r.set !== "string" || typeof r.z !== "string" || !isNum(r.i) || !isNum(r.n) || !isNum(r.at)) return null;
