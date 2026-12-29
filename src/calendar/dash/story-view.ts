@@ -32,7 +32,9 @@ function rowHTML(r: Row, tz: string, open: Set<string>): string {
     return `<li class="srow ${r.kind}">${time || "<span class=\"t\"></span>"}<span class="line"></span><div class="sbody">${r.kind === "quiet" ? `<p class="q">nothing in particular · ${dur(r.end - r.start)}</p>` : ""}${marks}</div></li>`;
   }
   const label = (t: Thing | null) => (t ? esc([t.emoji, t.name].filter(Boolean).join(" ")) : "");
-  const details = [dur(r.end - r.start) + (r.running ? " so far" : ""), label(r.place), label(r.context), esc(r.people.map((p) => p.name).join(", "))].filter(Boolean).join(" · ");
+  // a game or a movie by name: which activity it was, too
+  const kind = r.acts[0] && r.acts[0].name !== r.name ? esc(r.acts[0].name) : "";
+  const details = [kind, dur(r.end - r.start) + (r.running ? " so far" : ""), label(r.place), label(r.context), esc(r.people.map((p) => p.name).join(", "))].filter(Boolean).join(" · ");
   return `<li class="srow did${r.running ? " running" : ""}" style="min-height:${52 + extraHeight(r.end - r.start)}px${r.color ? `;--c:${esc(r.color)}` : ""}">${time}<span class="line"></span>
     <div class="sbody"><div class="shead">${pile(r.acts, last(r.marks))}<div class="sw"><b>${esc([r.name, ...r.acts.slice(1).map((a) => a.name)].join(" + "))}</b><span>${details}</span></div>${faces(r.people)}</div>${marks}</div></li>`;
 }

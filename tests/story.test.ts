@@ -64,3 +64,12 @@ test("initials and colours are steady", () => {
   assert.equal(initials("ana pretend"), "AP");
   assert.equal(hue("Ana"), hue(" ana "));
 });
+
+test("a game or a movie by name says which activity it was, too", () => {
+  const rows = story(recs(...base.slice(0, 5), entry("e1", "ph-aaaaaa:a:1", la(9), { title: "Star Quest" }), entry("e2", "idle", la(11))), ...DAY, la(13));
+  assert.equal(rows[0].name, "Star Quest");
+  assert.match(storyHTML(rows, "America/Los_Angeles"), /<b>Star Quest<\/b><span>Code · /);
+  // called by its activity, it isn't said twice
+  const plain = story(recs(...base.slice(0, 5), entry("e1", "ph-aaaaaa:a:1", la(9))), ...DAY, la(13));
+  assert.doesNotMatch(storyHTML(plain, "America/Los_Angeles"), /<span>Code · /);
+});

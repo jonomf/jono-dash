@@ -161,7 +161,10 @@ export function answer(records: Records, p: RingPick, now: number, ids: Ids): Do
       const latest = latestEntry(records, now);
       // Answering "what are you doing?" with what's on already changes nothing. (Now's own button
       // would turn it off; on the ring that's what Nothing is for.)
-      if (latest && latest.act === a.id && !latest.title) return NOTHING(`Still on: ${a.name}`);
+      // A title that only says which one it is (which game) is still that activity; words filed under
+      // Other, and a plan's step, are a thing of their own. The same as Now's own buttons.
+      const own = !!latest?.title && (!!latest.plan || a.name.trim().toLowerCase() === "other");
+      if (latest && latest.act === a.id && !own) return NOTHING(`Still on: ${latest.title || a.name}`);
       const e = entryRec(ids.entry(), a.id, now, { ctx: contextForNew(records, a.id, now) });
       return { out: [e, ...pauses(records, null)], said: `Started ${a.name}` };
     }

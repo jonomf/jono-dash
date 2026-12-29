@@ -266,3 +266,13 @@ test("newest version wins everywhere: a phone edit after the laptop's beats it, 
   const phone = phoneTakesIn(hub.log);
   for (const [id, r] of Object.entries(c.view().records)) assert.equal(r.v, phone.get(id).v, id);
 });
+
+test("picking Code while on a named one stays on it; words filed under Other are their own thing", () => {
+  let n = 0;
+  const ids = { entry: () => `jd-abcdef:e:${++n}`, moment: () => `jd-abcdef:n:${++n}` };
+  const act = (i: number, name: string) => ({ k: "act", id: `${D}:a:${i}`, v: v++, dev: D, name, emoji: "", color: 0, pos: i, show: true, group: "G", archived: false });
+  const r = recs(act(1, "Code"), act(2, "Other"), entry(1, `${D}:a:1`, la(9), { title: "Star Quest" }));
+  assert.deepEqual(answer(r, { pick: "ACT", act: `${D}:a:1` }, la(10), ids), { out: [], said: "Still on: Star Quest" });
+  const own = recs(act(1, "Code"), act(2, "Other"), entry(1, `${D}:a:2`, la(9), { title: "fixing the bike" }));
+  assert.equal(answer(own, { pick: "ACT", act: `${D}:a:2` }, la(10), ids).out.length, 1);
+});
