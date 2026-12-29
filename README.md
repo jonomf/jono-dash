@@ -22,6 +22,10 @@ Tiles today:
 Tap the emoji in Now for the day's **timeline** (`day.html#v=timeline`), the same as the phone's day panel: each thing
 done with its emoji, people, feelings, one-off events and notes (⋯ opens one). It keeps the last week.
 
+**Shelves** (`day.html#v=shelves`) is the same day as one shelf per activity: its emoji, people, feeling and events stand on
+it, the place hangs under it, and the lit part of the board (birch in the light look) is how long it lasted, full at three
+hours. The glowing end is now, and the bare board under it is the next planned step.
+
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
 what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component
 in `src/calendar/` (see its README), which Backplan can use too.

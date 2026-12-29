@@ -11,7 +11,9 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "../../styles/themes.css";
 import "../../styles/app.css";
 import "../calendar.css";
+import "@fontsource-variable/hanken-grotesk/wght.css";
 import "./day.css";
+import "./shelf.css";
 
 import { hubClient } from "../../hub/client.ts";
 import { problemText, type PlanRec } from "../../hub/records.ts";
@@ -23,6 +25,8 @@ import { addDays, clock, dateOfDay, deviceZone, dur, instantOfWall, validZone, z
 import { groupTotals, loggedTotal } from "../../logic/now.ts";
 import { story } from "../../logic/story.ts";
 import { bars } from "../../tiles/now.ts";
+import { offer } from "../../logic/ring.ts";
+import { shelvesHTML } from "./shelf-view.ts";
 import { storyHTML } from "./story-view.ts";
 import { hubTracks } from "./tracks.ts";
 
@@ -51,13 +55,14 @@ $("#look").addEventListener("click", () => { root.dataset.look = root.dataset.lo
 paintLook();
 
 // ---------------------------------------------------------------- state, kept in the address: #d=2026-06-10&v=week&tz=Asia/Tokyo
-interface State { day: number; view: "day" | "week" | "timeline"; tz: string }
+interface State { day: number; view: "day" | "week" | "timeline" | "shelves"; tz: string }
+const VIEWS = ["day", "week", "timeline", "shelves"] as const;
 function readState(): State {
   const q = new URLSearchParams(location.hash.slice(1));
   const tz = q.get("tz") && validZone(q.get("tz")!) ? q.get("tz")! : HERE;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get("d") ?? "");
   const day = m ? instantOfWall(+m[1], +m[2], +m[3], 12, 0, tz) : Date.now();
-  return { day, view: q.get("v") === "week" ? "week" : q.get("v") === "timeline" ? "timeline" : "day", tz };
+  return { day, view: VIEWS.find((v) => v === q.get("v")) ?? "day", tz };
 }
 function writeState(s: State) {
   const q = new URLSearchParams();
@@ -122,14 +127,16 @@ function paint() {
 
   $<HTMLButtonElement>("#zoomOut").disabled = zoom === ZOOMS[0];
   $<HTMLButtonElement>("#zoomIn").disabled = zoom === ZOOMS.at(-1);
-  const telling = state.view === "timeline";
+  const telling = state.view === "timeline" || state.view === "shelves";
+  $("#story").setAttribute("aria-label", state.view === "shelves" ? "Shelves" : "Timeline");
+  $(".cal-host").classList.toggle("shelving", state.view === "shelves");
   for (const [sel, hide] of [["#cal", telling], ["#story", !telling], ["#zoom", telling], ["#detail", telling], [".legend", telling], ["#totals", !telling]] as const) $(sel).hidden = hide;
   if (telling) { paintStory(win, now, isToday); return; }
   told = "";
   cal.update({ view: state.view === "week" ? "week" : "day", tracks, date: state.day, tz: state.tz, hourHeight: hourHeight() });
 }
 
-// ---------------------------------------------------------------- the timeline
+// ---------------------------------------------------------------- the timeline, and the same day as shelves
 /** Which day is drawn, so only another one moves to where it's at. */
 let told = "";
 const openNotes = new Set<string>();
@@ -137,11 +144,12 @@ function paintStory(win: { start: number; end: number }, now: number, isToday: b
   const recs = hub.view().records;
   const el = $("#story");
   const at = el.scrollTop;
-  el.innerHTML = storyHTML(story(recs, win.start, win.end, now), state.tz, openNotes);
-  const key = `${win.start} ${state.tz}`;
+  const rows = story(recs, win.start, win.end, now);
+  el.innerHTML = state.view === "shelves" ? shelvesHTML(rows, state.tz, openNotes, isToday ? offer(recs, now) : null) : storyHTML(rows, state.tz, openNotes);
+  const key = `${state.view} ${win.start} ${state.tz}`;
   el.scrollTop = told === key ? at : isToday ? el.scrollHeight : 0;
   // nothing to show yet: the first sync still has to land at the latest
-  told = el.querySelector(".story") ? key : "";
+  told = el.querySelector(".story, .shelves") ? key : "";
   const end = Math.min(win.end, now);
   $("#totals").innerHTML = `<h2>Where it went</h2><p class="muted">${dur(loggedTotal(recs, win.start, end))} logged</p>${bars(groupTotals(recs, win.start, end), 0)}`;
 }

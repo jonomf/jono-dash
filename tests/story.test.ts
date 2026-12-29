@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { FULL_MS, lit, shelvesHTML } from "../src/calendar/dash/shelf-view.ts";
 import { storyHTML } from "../src/calendar/dash/story-view.ts";
 import { hue, initials, story } from "../src/logic/story.ts";
 import { act, entry, la, recs } from "./fixtures.ts";
@@ -72,4 +73,30 @@ test("a game or a movie by name says which activity it was, too", () => {
   // called by its activity, it isn't said twice
   const plain = story(recs(...base.slice(0, 5), entry("e1", "ph-aaaaaa:a:1", la(9))), ...DAY, la(13));
   assert.doesNotMatch(storyHTML(plain, "America/Los_Angeles"), /<span>Code · /);
+});
+
+test("shelves: one per activity, with who, where and what happened on it", () => {
+  const rows = story(recs(...base,
+    moment("m2", la(9, 30), { mood: "good", kind: "feeling" }),
+    moment("ev", la(9, 40), { kind: "event", refs: [["activity", "ph1"], ["link", "ana"]] })), ...DAY, la(13));
+  const html = shelvesHTML(rows, "America/Los_Angeles");
+  assert.equal(html.match(/class="shelf(?: running)?"/g)?.length, 3);
+  assert.equal(html.match(/class="shelf bare"/g)?.length, 1); // the quiet stretch
+  assert.match(html, /<b>Code \+ Walk<\/b>.*🏠<\/i>Home/);
+  assert.match(html, /<b>🙂<\/b>/);
+  assert.match(html, /class="bit"[^>]*>📱/);
+  assert.match(html, /shelf running/);
+});
+
+test("shelves: the lit part grows to three hours, and never disappears", () => {
+  assert.deepEqual([0, 90 * 60_000, FULL_MS, 9 * FULL_MS].map(lit), [8, 50, 100, 100]);
+});
+
+test("shelves: log text is escaped, an empty day says so, and the next step has a bare board", () => {
+  const rows = story(recs(...base, moment("m1", la(9, 5), { text: "<img src=x>" })), ...DAY, la(13));
+  assert.ok(!shelvesHTML(rows, "UTC").includes("<img"));
+  assert.match(shelvesHTML([], "UTC"), /Nothing on the shelves/);
+  const up = { ref: "p/s", plan: "p", key: "s", title: "Pack <b>", line: "at 10pm", phase: "NEXT", tap: "DO" } as const;
+  assert.match(shelvesHTML(rows, "UTC", new Set(), up), /▸ Pack &lt;b&gt; · at 10pm/);
+  assert.doesNotMatch(shelvesHTML(rows, "UTC", new Set(), { ...up, phase: "DOING" }), /▸/);
 });
