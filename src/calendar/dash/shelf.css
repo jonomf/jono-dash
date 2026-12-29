@@ -1,0 +1,51 @@
+/* The day as shelves. A room of its own whatever the theme: lines of light at night, birch by day. */
+.shelving{--ground:#f6f6f4;--ink:#1b1c1c;--mut:#5f6260;--soft:#e6e6e3;--faint:#cfd0cd;--rim:#fff;--panel:var(--ground);--accent:#1b1c1c;
+  --birch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='9'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .3' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .38 0 0 0 0 .2 1.5 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='340' height='9' filter='url(%23g)'/%3E%3C/svg%3E");
+  background:var(--ground);color:var(--ink);font-family:"Hanken Grotesk Variable",system-ui,sans-serif}
+html[data-look=dark] .shelving{--ground:#0e0f10;--ink:#f1efeb;--mut:#a3a19c;--soft:#26282a;--faint:#37393a;--accent:#fff1d9}
+.shelves{list-style:none;margin:0;padding:12px 8px 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:44px}
+/* in columns, the boards side by side are level */
+.shelf{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:end;padding-top:26px}
+.shelf.bare{grid-row:span 1;display:block;grid-column:1/-1;border-top:1.5px solid var(--faint);padding:8px 0 0;margin-top:30px}
+.sq{margin:0;font-size:14px;color:var(--mut)}
+.next .sq{font-size:16px}
+
+/* what stands on it */
+.stand{display:flex;align-items:flex-end;gap:10px;position:relative;min-height:44px;padding-inline:2px}
+.combo{position:relative;display:flex;align-items:flex-end;flex:none;line-height:1;margin-right:4px}
+.combo i{font-style:normal;font-size:50px;z-index:3;filter:drop-shadow(0 2px 3px rgb(0 0 0/.3))}
+.combo i+i{font-size:38px;margin-left:-15px;z-index:2}
+.combo i+i+i{font-size:32px;margin-left:-12px;z-index:1}
+.combo.n1 i{font-size:44px}
+.combo b{position:absolute;left:36px;bottom:calc(100% - 14px);font-size:22px;font-weight:400;line-height:1;z-index:4}
+.bit{font-size:28px;line-height:1;flex:none;filter:drop-shadow(0 2px 3px rgb(0 0 0/.3))}
+.stand .faces i,.shelving .faces i{border-color:var(--rim)}
+.stand .faces i{width:38px;height:38px;font-size:14px;margin-left:-10px;box-shadow:0 1px 4px rgb(0 0 0/.35)}
+.stand .faces i:first-child{margin-left:0}
+.stand .faces .fe{font-size:21px}
+.plant{width:62px;height:auto;margin-left:auto;flex:none;display:block}
+.plant .st{fill:none;stroke:#5e5a42;stroke-width:1.2}
+.plant .l0{fill:#4f6b52}.plant .l1{fill:#3d5743}.plant .l2{fill:#6c8767}.plant .pot{fill:#fff;stroke:#d9dad8}
+html[data-look=dark] .plant :is(.l0,.l1,.l2){stroke:#d9cbb2;stroke-opacity:.35;stroke-width:.6}
+html[data-look=dark] .plant .l0{fill:#222d26}html[data-look=dark] .plant .l1{fill:#1a231e}html[data-look=dark] .plant .l2{fill:#2d3a32}
+html[data-look=dark] .plant .st{stroke:#34352c}html[data-look=dark] .plant .pot{fill:#212324;stroke:none}
+
+/* the board */
+.under{align-self:start}
+.board{height:8px;position:relative;background:linear-gradient(var(--faint),var(--faint)) 0 0/100% 1.5px no-repeat}
+.board i{display:block;position:relative;width:var(--lit);height:8px;border-radius:1px;background:var(--birch) 0 0/340px 9px,#e4c89e;box-shadow:inset 0 -1px #a98a5e,2px 4px 5px rgb(58 52 40/.28)}
+html[data-look=dark] .board i{height:2px;border-radius:2px;background:#fff8ec;box-shadow:0 0 4px #ffe3b8cc,0 0 14px 1px #ffd9a380,0 10px 34px 2px #ffd9a338}
+.running .board i::after{content:"";position:absolute;right:-7px;top:-4px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#f6f6f4 2.5px,#1b1c1c 3px)}
+html[data-look=dark] .running .board i::after{right:-6px;top:-5px;width:12px;height:12px;background:#fff;box-shadow:0 0 14px 5px #ffd9a399}
+
+/* its label */
+.sname{display:flex;align-items:flex-start;gap:10px;margin-top:4px}
+.sname b{flex:1;font-size:18px;font-weight:500;line-height:1.3;padding-top:2px;overflow-wrap:anywhere}
+.at{flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;line-height:22px;color:#fff;background:hsl(var(--h) 42% 38%);border:1.5px solid var(--rim);border-radius:99px;padding:1px 11px 1px 9px;box-shadow:0 1px 4px rgb(0 0 0/.3)}
+.at i{font-style:normal;margin-right:5px}
+.sd{margin:1px 0 0;font-size:15px;line-height:1.35;color:var(--mut)}
+.shelving .marks{margin-top:4px}
+.shelf-none{text-align:center;color:var(--mut);padding:48px 0}
+.shelf-none .plant{margin:0 auto 14px;width:80px}
+.shelf-none p{margin:0}
+@media(max-width:560px){.shelving{padding:8px 12px}.shelves{padding-inline:4px}.dnav .seg .btn{min-width:0;padding-inline:12px}}

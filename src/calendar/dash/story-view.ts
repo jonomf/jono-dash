@@ -3,7 +3,7 @@ import { extraHeight, hue, initials, type Mark, type Row, type Thing } from "../
 import { clock, dur } from "../zone.ts";
 import { esc } from "../render.ts";
 
-function faces(people: Thing[], small = false): string {
+export function faces(people: Thing[], small = false): string {
   if (!people.length) return "";
   const shown = people.length > 5 ? people.slice(0, 4) : people;
   const more = people.length - shown.length;
@@ -11,14 +11,14 @@ function faces(people: Thing[], small = false): string {
     p.emoji ? `<i class="fe" title="${esc(p.name)}">${esc(p.emoji)}</i>` : `<i style="--h:${hue(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</i>`).join("")}${more ? `<i class="fe">+${more}</i>` : ""}</span>`;
 }
 
-const symbol = (t: Thing) => esc(t.emoji || [...t.name][0]?.toUpperCase() || "•");
-const last = (marks: Mark[]) => marks.findLast((m) => m.feeling)?.emoji ?? "";
+export const symbol = (t: Thing) => esc(t.emoji || [...t.name][0]?.toUpperCase() || "•");
+export const last = (marks: Mark[]) => marks.findLast((m) => m.feeling)?.emoji ?? "";
 
 export function pile(acts: Thing[], felt = ""): string {
   return `<span class="pile n${Math.min(3, acts.length)}" aria-hidden="true">${acts.slice(0, 3).map((a) => `<i>${symbol(a)}</i>`).join("")}${felt ? `<b>${esc(felt)}</b>` : ""}</span>`;
 }
 
-function markHTML(m: Mark, tz: string, open: Set<string>): string {
+export function markHTML(m: Mark, tz: string, open: Set<string>): string {
   const on = open.has(m.id);
   const said = `<time>${clock(m.ts, tz)}</time>${m.emoji ? `<span class="me" aria-hidden="true">${esc(m.emoji)}</span>` : ""}${faces(m.people, true)}<span class="mw">${esc(m.words)}${m.words && m.note ? " " : ""}${m.note ? `<span class="mn">${esc(m.note)}</span>` : ""}</span>`;
   if (!m.note) return `<div class="mark${m.event ? " ev" : ""}">${said}</div>`;

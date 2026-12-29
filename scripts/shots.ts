@@ -138,6 +138,25 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     problems.push(...errors.map((e) => `${tag}: ${e}`));
     await ctx.close();
   }
+  // the same day as shelves
+  for (const size of sizes) for (const look of ["light", "dark"]) {
+    const { ctx, page, errors } = await open(size, look, look === "dark" ? "panel" : "fog", true, false, "day.html#v=shelves");
+    const tag = `shelves-${size.name}-${look}`;
+    await page.waitForSelector(".shelf.running .bit");
+    await page.waitForTimeout(200);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) problems.push(`${tag}: scrolls sideways by ${wide}px`);
+    const out = await page.$$eval(".stand", (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    if (out) problems.push(`${tag}: ${out} shelves hold more than fits`);
+    if (!(await page.$eval("#story", (e) => e.scrollTop + e.clientHeight >= e.scrollHeight - 2))) problems.push(`${tag}: today doesn't open at the latest`);
+    await page.screenshot({ path: `${OUT}/${tag}.png` });
+    await page.click(`[data-note="${id("n", 12)}"]`);
+    if ((await page.getAttribute(`[data-note="${id("n", 12)}"]`, "aria-expanded")) !== "true") problems.push(`${tag}: the note didn't open`);
+    await page.addStyleTag({ content: "#story{max-height:none!important}" });
+    await page.locator(".cal-host").screenshot({ path: `${OUT}/${tag}-all.png` });
+    problems.push(...errors.map((e) => `${tag}: ${e}`));
+    await ctx.close();
+  }
 }
 
 // not connected, and the settings dialog
