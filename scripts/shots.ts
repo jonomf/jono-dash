@@ -3,6 +3,7 @@
 // Run after `npm run build`: node scripts/shots.ts   (CHROME=/path/to/chrome to pick a browser)
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { extname, join } from "node:path";
+import { readFile, recordsFor } from "../src/logic/movies.ts";
 import { chromium, type Page } from "playwright-core";
 
 const DIST = "dist";
@@ -55,6 +56,9 @@ async function mock(page: Page, opts: { hubDown?: boolean; pushed?: any[] } = {}
     if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
     return route.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? "application/octet-stream", body: readFileSync(file) });
   });
+  // covers: an invented picture for any of them
+  await page.route(/^https:\/\/(images\.justwatch\.com|covers\.openlibrary\.org)\//, (route) => route.fulfill({ contentType: "image/svg+xml",
+    body: `<svg xmlns="http://www.w3.org/2000/svg" width="332" height="498"><rect width="332" height="498" fill="#20304a"/><circle cx="215" cy="130" r="62" fill="#f3dfb4"/><path d="M0 360q90-70 170-20t162-30v188H0z" fill="#b8583f"/></svg>` }));
   await page.route("https://script.google.com/**", async (route) => {
     if (opts.hubDown) return route.abort();
     const body = JSON.parse(route.request().postData() || "{}");
@@ -157,6 +161,36 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     problems.push(...errors.map((e) => `${tag}: ${e}`));
     await ctx.close();
   }
+}
+
+// covers on the shelves: a poster and a book from their pages, a title standing in, and a full shelf
+{
+  const keep = LOG.length;
+  const id = (l: string, n: number) => `ph-test01:${l}:${n}`;
+  const la9 = (h: number, mi = 0) => la(h, mi) - 24 * 3_600_000;
+  const list = { asof: "2026-06-01", services: [], lists: [], groups: {}, movies: { moonship: { k: "moonship", t: "The Paper Moonship", y: 1999, st: "want" as const } } };
+  const file = readFile(JSON.stringify({ kind: "jono-movies", list, facts: { asof: "2026-06-01", m: { moonship: { p: "123/paper-moonship" } } } }));
+  LOG.push(...(await recordsFor(file, {}, 1)).map((r) => ({ ...r, v: v++, dev: "jd-test01" })),
+    { k: "doc", id: "jonodash:doc:books/tides", v: v++, dev: "jd-test01", c: { t: "Invented Tides: A Novel", st: "reading", cov: 42 } },
+    act(20, "Pretend family", "🎈", "a8447a", "Life"), act(21, "Watch", "📺", "33538c", "Play"), act(22, "Listen", "🎧", "7a4a2f", "Play"), act(23, "Game", "🎮", "2f8558", "Play"), act(24, "Snacks", "🍿", "dd9a2b", "Life"),
+    entry(41, 23, la9(16), { title: "Star Quest and the Very Long Name" }), entry(42, 22, la9(17), { title: "Invented Tides" }),
+    entry(43, 20, la9(19), { title: "Paper Moonship", extras: [id("a", 21), id("a", 24)], links: [id("l", 1), id("l", 2), id("l", 3), id("l", 4)] }), entry(44, "idle", la9(22)),
+    ...[9, 24, 5].map((a, i) => ({ k: "moment", id: id("n", 40 + i), v: v++, dev: "ph-test01", ts: la9(20, i * 9), kind: "event", title: "", text: "", mood: null, entry: null, tags: [], refs: [["activity", id("a", a)]], src: null })));
+  for (const size of sizes) for (const look of ["light", "dark"]) {
+    const { ctx, page, errors } = await open(size, look, "fog", true, false, "day.html#d=2026-06-09&v=shelves");
+    const tag = `covers-${size.name}-${look}`;
+    await page.waitForSelector(".cover.watch img");
+    await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>(".cover img")].every((i) => i.complete && i.naturalWidth > 0));
+    const got = await page.$$eval(".cover", (els) => els.map((e) => `${e.classList[1]}${e.querySelector("img") ? "+" : ""}`).join(" "));
+    if (got !== "game listen+ watch+") problems.push(`${tag}: covers are "${got}"`);
+    const out = await page.$$eval(".stand", (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    if (out) problems.push(`${tag}: ${out} shelves hold more than fits`);
+    await page.addStyleTag({ content: "#story{max-height:none!important}" });
+    await page.locator(".cal-host").screenshot({ path: `${OUT}/${tag}.png` });
+    problems.push(...errors.map((e) => `${tag}: ${e}`));
+    await ctx.close();
+  }
+  LOG.length = keep;
 }
 
 // not connected, and the settings dialog
