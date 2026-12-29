@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="fog" data-look="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flick · Jono Dash</title>
+<meta name="description" content="Now, feelings, Mom, media and apps, one swipe away.">
+<meta name="theme-color" content="#2f5d7c">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script>
+  try {
+    var t = localStorage.getItem("jonodash:theme"), l = localStorage.getItem("jonodash:look");
+    if (t === "fog" || t === "panel" || t === "canopy") document.documentElement.dataset.theme = t;
+    document.documentElement.dataset.look = l === "dark" || l === "light" ? l : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="./"><img src="./icons/icon.svg" alt="">Jono Dash</a>
+      <span class="keys" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <label class="ibtn" title="Theme"><span class="sr">Theme</span><select id="theme" aria-label="Theme">
+        <option value="fog">Fog</option><option value="panel">Panel</option><option value="canopy">Canopy</option>
+      </select></label>
+      <button class="ibtn" id="look" type="button" aria-label="Switch light or dark"></button>
+      <button class="ibtn" id="flickSettings" type="button">Flick settings</button>
+    </div>
+    <a class="back" href="./">← Dashboard</a>
+    <h1 class="sr">Flick</h1>
+    <button class="sync off" id="sync" type="button"><i></i><span>Not connected</span></button>
+  </div>
+</header>
+<main class="wrap fpage">
+  <div id="flick"></div>
+</main>
+<script type="module" src="./src/flick-page.ts"></script>
+</body>
+</html>

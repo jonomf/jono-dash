@@ -9,6 +9,7 @@ Tiles today:
 
 | tile | shows | full app |
 |---|---|---|
+| **Flick** | the phone's Flick widget: habits, media, how you feel and the day so far, Mom, Now, apps; it takes the same swipes | the [Flick page](flick.html) here |
 | **Now** | what's on and since when, today's time by group (from 4am), the last few entries | the hub's log sheet |
 | **Plan** | the Backplan plan under way: current and next step, progress, anything running late | [Backplan](https://jonomf.github.io/backplan-app/) |
 | **Movies** | what's due or ready at the library, the best ones ready to stream | the [Movies page](movies.html) here |
@@ -78,6 +79,12 @@ you know. The data, and loading a recipes file: [docs/cooking.md](docs/cooking.m
 - `books.html`: in progress, loans with due days, up next, series, and what you thought.
 
 They share one kind of hub record and one file to load, once: [docs/things.md](docs/things.md).
+
+## Flick
+
+The phone's five zones, first on the dashboard and as a page of their own (`flick.html`, good as a home-screen icon on
+an iPad). Press on a zone and swipe, turn to go into a folder, or click and pick. How it works, what differs from the
+phone, and the private file that holds Mom's ring: [docs/flick.md](docs/flick.md).
 
 ## The doing ring: "What are you doing?"
 
@@ -203,6 +210,9 @@ node scripts/shots.ts   # screenshots at 390 and 1280 px, every theme, light and
                         # the ring over the dashboard and in its 460 px window, with a flick, a face, a note
                         # and Enter checked against the pretend hub
 ```
+
+`node scripts/flick-shots.ts` does the same for Flick: swipes with a mouse and a finger, clicks and keys, and what they
+write to a pretend hub and a pretend sheet.
 
 `scripts/shots.ts` needs a Chrome or Chromium (`CHROME=/path/to/chrome`). `scripts/icons.ts`
 redraws the PNG icons from `public/icons/icon.svg`.
