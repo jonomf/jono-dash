@@ -25,6 +25,8 @@ done with its emoji, people, feelings, one-off events and notes (⋯ opens one).
 **Shelves** (`day.html#v=shelves`) is the same day as one shelf per activity: its emoji, people, feeling and events stand on
 it, the place hangs under it, and the lit part of the board (birch in the light look) is how long it lasted, full at three
 hours. The glowing end is now, and the bare board under it is the next planned step.
+A movie, show, book or audiobook called by its name stands there as its cover, when it's on the Movies or Books page (nothing
+else is asked for it); otherwise, and for games, its title stands in.
 
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
 what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component

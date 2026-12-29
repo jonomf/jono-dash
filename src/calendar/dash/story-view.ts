@@ -3,9 +3,9 @@ import { extraHeight, hue, initials, type Mark, type Row, type Thing } from "../
 import { clock, dur } from "../zone.ts";
 import { esc } from "../render.ts";
 
-export function faces(people: Thing[], small = false): string {
+export function faces(people: Thing[], small = false, most = 5): string {
   if (!people.length) return "";
-  const shown = people.length > 5 ? people.slice(0, 4) : people;
+  const shown = people.length > most ? people.slice(0, most - 1) : people;
   const more = people.length - shown.length;
   return `<span class="faces${small ? " sm" : ""}" role="img" aria-label="${esc(people.map((p) => p.name).join(", "))}">${shown.map((p) =>
     p.emoji ? `<i class="fe" title="${esc(p.name)}">${esc(p.emoji)}</i>` : `<i style="--h:${hue(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</i>`).join("")}${more ? `<i class="fe">+${more}</i>` : ""}</span>`;

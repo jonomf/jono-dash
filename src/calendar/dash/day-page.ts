@@ -16,14 +16,18 @@ import "./day.css";
 import "./shelf.css";
 
 import { hubClient } from "../../hub/client.ts";
-import { problemText, type PlanRec } from "../../hub/records.ts";
+import { problemText, type PlanRec, type Records } from "../../hub/records.ts";
 import { ago, DAY_START_HOUR } from "../../time.ts";
 import { esc } from "../render.ts";
 import { dayWindow, startWords, weekDays, type CalBlock, type Track } from "../layout.ts";
 import { mount, type SelectInfo } from "../mount.ts";
 import { addDays, clock, dateOfDay, deviceZone, dur, instantOfWall, validZone, zoneName } from "../zone.ts";
 import { groupTotals, loggedTotal } from "../../logic/now.ts";
-import { story } from "../../logic/story.ts";
+import { books } from "../../logic/books.ts";
+import { coverOf } from "../../logic/covers.ts";
+import { movies } from "../../logic/movies.ts";
+import { story, type Row } from "../../logic/story.ts";
+import { movieData } from "../../movies/data.ts";
 import { bars } from "../../tiles/now.ts";
 import { offer } from "../../logic/ring.ts";
 import { shelvesHTML } from "./shelf-view.ts";
@@ -137,6 +141,18 @@ function paint() {
 }
 
 // ---------------------------------------------------------------- the timeline, and the same day as shelves
+/** Finds a row's cover among the movies and books of their own pages. */
+function covers(recs: Records) {
+  // null while the movies are still unpacking: the page draws again when they're ready
+  const d = movieData(recs, () => hub.changed()).data;
+  const shelf = { movies: d ? movies(d, recs) : [], books: books(recs) };
+  const { y, m, d: day } = dateOfDay(dayWindow(state.day, state.tz, H).start, state.tz);
+  const on = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return (r: Row) => coverOf(r, shelf, on);
+}
+// a cover that doesn't load (offline) leaves the title showing
+document.addEventListener("error", (e) => { const t = e.target as HTMLElement; if (t.tagName === "IMG" && t.closest(".cover")) t.remove(); }, true);
+
 /** Which day is drawn, so only another one moves to where it's at. */
 let told = "";
 const openNotes = new Set<string>();
@@ -145,7 +161,7 @@ function paintStory(win: { start: number; end: number }, now: number, isToday: b
   const el = $("#story");
   const at = el.scrollTop;
   const rows = story(recs, win.start, win.end, now);
-  el.innerHTML = state.view === "shelves" ? shelvesHTML(rows, state.tz, openNotes, isToday ? offer(recs, now) : null) : storyHTML(rows, state.tz, openNotes);
+  el.innerHTML = state.view === "shelves" ? shelvesHTML(rows, state.tz, openNotes, isToday ? offer(recs, now) : null, covers(recs)) : storyHTML(rows, state.tz, openNotes);
   const key = `${state.view} ${win.start} ${state.tz}`;
   el.scrollTop = told === key ? at : isToday ? el.scrollHeight : 0;
   // nothing to show yet: the first sync still has to land at the latest
