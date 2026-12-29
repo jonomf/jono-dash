@@ -46,6 +46,13 @@ test("an event shows its activity and person, and changes nothing that was on", 
   assert.deepEqual([m.event, m.emoji, m.words, m.people[0].name, m.note], [true, "📱", "Phone · Ana Pretend", "Ana Pretend", "Asked about the tickets"]);
 });
 
+test("a people garden contact reads like an event", () => {
+  const rows = story(recs(...base, { k: "tracker", id: "tk", v: 1, dev: "ph", name: "In touch", emoji: "🌱", kind: "pick", preset: "contact" },
+    moment("c", la(12, 20), { kind: "tracker", tracker: "tk", value: "💬 Texted", refs: [["link", "ana"]] })), ...DAY, la(13));
+  const m = rows[3].marks[0];
+  assert.deepEqual([m.event, m.emoji, m.words], [true, "💬", "Texted · Ana Pretend"]);
+});
+
 test("text from the log is escaped, and a note opens", () => {
   const r = recs(...base, moment("m1", la(9, 5), { text: "<img src=x>" }));
   const rows = story(r, ...DAY, la(13));

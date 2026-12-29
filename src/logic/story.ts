@@ -40,6 +40,11 @@ export function mark(r: Records, m: MomentRec): Mark {
   if (m.tracker !== undefined) {
     const t = live<TrackerRec>(r, m.tracker, "tracker");
     const v = (m.value ?? "").trim();
+    if (t?.preset === "contact") {
+      // the people garden: "💬 Texted", and who. The same kind of thing as an event.
+      const who = people(r, refs("link")), cut = v.indexOf(" ");
+      return { ...base, event: true, emoji: cut > 0 ? v.slice(0, cut) : "🌱", words: [cut > 0 ? v.slice(cut + 1).trim() : v, who.map((p) => p.name).join(", ")].filter(Boolean).join(" · "), people: who };
+    }
     const amount = typeof m.amount === "number" ? [m.amount, t?.unit].filter((x) => x !== undefined && x !== "").join(" ") : "";
     return { ...base, emoji: t?.emoji ?? "", words: [t?.name || "Tracker", v === "1" ? "" : v, amount].filter(Boolean).join(" · "), people: people(r, refs("link")) };
   }

@@ -27,7 +27,7 @@ export interface MomentRec extends Rec {
   tags: string[]; refs: [string, string][]; tracker?: string; value?: string; amount?: number | null;
 }
 export interface TagRec extends Rec { k: "tag"; name: string; emoji: string }
-export interface TrackerRec extends Rec { k: "tracker"; name: string; emoji: string; kind: string; unit: string }
+export interface TrackerRec extends Rec { k: "tracker"; name: string; emoji: string; kind: string; unit: string; preset: string }
 /** level 1 (best) to 5 (worst), as in Daylio */
 export interface MoodRec extends Rec { k: "mood"; name: string; level: number; emoji: string; pos: number; archived: boolean }
 export interface LinkRec extends Rec { k: "link"; title: string; kind: string; emoji: string; archived: boolean }
@@ -54,7 +54,7 @@ export interface HubState {
   reads: number;
 }
 /** Goes up when a kind is added to `keep`: a browser that read the log before then reads it once more from the start. */
-export const READS = 6;
+export const READS = 7;
 export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {}, reads: READS });
 
 export const PAGE = 500;
@@ -131,7 +131,7 @@ export function keep(raw: unknown, have: Records): Rec | null {
       return { ...base, k: "tag", name: String(r.name ?? ""), emoji: String(r.emoji ?? "") } as TagRec;
     case "tracker":
       if (r.del) return { ...base, del: true };
-      return { ...base, k: "tracker", name: String(r.name ?? ""), emoji: String(r.emoji ?? ""), kind: String(r.kind ?? ""), unit: String(r.unit ?? "") } as TrackerRec;
+      return { ...base, k: "tracker", name: String(r.name ?? ""), emoji: String(r.emoji ?? ""), kind: String(r.kind ?? ""), unit: String(r.unit ?? ""), preset: String(r.preset ?? "") } as TrackerRec;
     case "plan": {
       if (r.del) return { ...base, del: true };
       if (!Array.isArray(r.steps) || !isNum(r.deadline)) return null;
