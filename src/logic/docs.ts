@@ -9,7 +9,7 @@ export type Out = { k: "doc"; id: string; c?: Obj; del?: true };
 const PRE = "jonodash:doc:";
 /** Collections, and which fields of their documents are kept entry by entry. */
 export const PARTS: Record<string, readonly string[]> = {
-  inventory: [], places: [], books: [], prefs: [], trips: ["legs", "todo", "pack", "sets"], packing: ["items", "sets"],
+  inventory: [], places: [], books: [], prefs: [], flick: [], trips: ["legs", "todo", "pack", "sets"], packing: ["items", "sets"],
 };
 const seg = (s: string) => encodeURIComponent(s);
 export const docId = (col: string, id: string, part?: string, key?: string) => PRE + [col, id, ...(part ? [part, key!] : [])].map(seg).join("/");

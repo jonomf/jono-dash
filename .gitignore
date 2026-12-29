@@ -6,6 +6,7 @@ shots/
 # movies and things files, and pulls, are personal
 *movies*.json
 *things*.json
+*flick*.json
 jw.json
 lib.json
 posters.json

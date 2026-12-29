@@ -1,0 +1,137 @@
+/* Flick on the web. --u is a hundredth of the square's side, so everything keeps its place at any size.
+   Colours and fonts only through theme tokens (src/styles/themes.css), but for people's and the camera's own. */
+.flick{width:100%}
+.fbar{display:flex;background:var(--soft);border-radius:calc(var(--r) * 1.2);margin-bottom:10px}
+.fbar[hidden]{display:none}
+.fh{flex:1 1 0;min-width:0;position:relative;display:flex;border-left:1px solid var(--line)}
+.fh:first-child{border-left:0}
+.fho{flex:1;min-width:0;min-height:68px;padding:8px 4px 6px;border:0;background:none;color:inherit;cursor:pointer;display:grid;justify-items:center;align-content:center;gap:3px;font:inherit}
+.hg{font-size:26px;line-height:1;filter:grayscale(1);opacity:.55}
+.hn{font-size:13px;line-height:1.2;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fh.done .hg{filter:none;opacity:1}
+.fh.done .hn{color:var(--ink);font-weight:700}
+.fht{position:absolute;right:0;top:0;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.fht i{width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);display:grid;place-items:center;font:700 12px/1 var(--f-body);color:transparent}
+.fh.done .fht i{background:var(--good);border-color:var(--good);color:#fff}
+@media(hover:hover){.fho:hover .hn{color:var(--accent)}.fht:hover i{border-color:var(--accent)}}
+@media(max-width:480px){.fht{width:34px}.fht i{width:19px;height:19px;font-size:10px}}
+
+.fpad{position:relative;width:100%;aspect-ratio:1;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fart{--u:1cqw;position:absolute;inset:0;pointer-events:none;line-height:1.15}
+.fart i{font-style:normal}
+.fart>*{position:absolute}
+.fl{inset:0;width:100%;height:100%;fill:none;stroke:var(--mut);stroke-width:.35;stroke-linecap:round;opacity:.55}
+.fz{position:absolute;border:0;background:none;padding:0;cursor:pointer;width:49%;height:49%;border-radius:var(--r)}
+.z-media{left:0;top:0}.z-feel{right:0;top:0}.z-mom{left:0;bottom:0}.z-now{right:0;bottom:0}
+.z-apps{left:28%;top:28%;width:44%;height:44%;border-radius:50%}
+@media(hover:hover){.fz:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}.z-apps:hover{background:color-mix(in srgb,var(--accent) 9%,transparent)}}
+
+/* media */
+.ft{border-radius:calc(var(--u) * 3);background:var(--soft);display:grid;place-items:center;overflow:hidden;border:1px solid var(--line)}
+.ft .tg{font-size:calc(var(--u) * 10);margin-bottom:calc(var(--u) * 4)}
+.ft .tl{position:absolute;inset:auto 0 0;text-align:center;font-weight:700;font-size:max(10px,calc(var(--u) * 2.5));padding:calc(var(--u) * .9) 2px;background:var(--accent);color:var(--on-accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* feeling, and the day round the middle */
+.ff{right:calc(var(--u) * 1);top:calc(var(--u) * .5);display:grid;justify-items:end;text-align:right;max-width:calc(var(--u) * 30);font-size:max(11px,calc(var(--u) * 3))}
+.ff b{font-size:max(12px,calc(var(--u) * 3.6));margin-top:calc(var(--u) * .6);max-width:calc(var(--u) * 19);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ff>span{color:var(--mut)}
+.ff.old .fe{opacity:.6}
+.fr{display:flex;align-items:start}
+.fr .fe{font-size:calc(var(--u) * 12);line-height:1.1;height:calc(var(--u) * 13)}
+.fr .face{width:calc(var(--u) * 12);height:calc(var(--u) * 12);fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.fr .face .eye{fill:currentColor;stroke:none}
+.tags{display:flex;font-size:calc(var(--u) * 4.8);margin:calc(var(--u) * .8) calc(var(--u) * 1) 0 0}
+.da{font-size:max(9px,calc(var(--u) * 2.6));color:var(--mut);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.st{width:0;height:0;font-size:var(--e);line-height:1}
+.st>*{position:absolute;transform:translate(-50%,-50%)}
+.st .s1{z-index:1}
+.st .s2{left:.32em;top:-.22em;font-size:.72em}
+.st .sf{left:calc(var(--u) * 2.9);top:calc(var(--u) * -3);font-size:calc(var(--u) * 3.2);z-index:3}
+.st .sw{display:flex;left:calc(var(--u) * -.6);top:calc(var(--u) * 3.1);z-index:2;font-size:calc(var(--u) * 1.7)}
+.st .sw .av{width:calc(var(--u) * 3.9);height:calc(var(--u) * 3.9);border-width:1px;margin-left:calc(var(--u) * -1.3)}
+.st .sw .av:first-child{margin-left:0}
+.st .sw .em{font-size:calc(var(--u) * 2.5)}
+.st .sn{left:calc(var(--u) * 2.7);top:calc(var(--u) * 2.6);z-index:3;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:99px;font:700 calc(var(--u) * 2.4)/.6 var(--f-body);padding:0 calc(var(--u) * .5) calc(var(--u) * .9)}
+
+.av{display:inline-grid;place-items:center;border-radius:50%;border:2px solid var(--panel);background:hsl(var(--h,0) 42% 38%);color:#fff;font-weight:700;flex:none;line-height:1}
+.av.em{background:var(--soft);color:var(--ink)}
+
+/* Mom and Now: a picture, then words along the bottom edge */
+.fc{bottom:calc(var(--u) * 1);width:calc(var(--u) * 47);height:calc(var(--u) * 46);display:flex;flex-direction:column;justify-content:flex-end;font-size:max(11.5px,calc(var(--u) * 3.1))}
+.fc b{font-size:max(13px,calc(var(--u) * 3.9))}
+.fc>b,.fc>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.fc>span{color:var(--mut)}
+.fc>span.due{color:var(--accent);font-weight:700}
+.c-mom{left:calc(var(--u) * 1);align-items:flex-start}
+.c-now{right:calc(var(--u) * 1);align-items:flex-end;text-align:right}
+.fc .big{font-size:calc(var(--u) * 17);line-height:1.15}
+.fc .row{display:flex;align-items:flex-end;gap:calc(var(--u) * 1)}
+.cam{display:grid;place-items:center;width:calc(var(--u) * 9.5);height:calc(var(--u) * 6);border-radius:99px;margin-bottom:calc(var(--u) * 2);background:var(--soft);border:1.5px solid var(--mut);color:var(--mut)}
+.cam svg{height:80%;fill:currentColor}
+.cam.on{background:#1f8a43;border-color:var(--panel);color:#fff}
+.c-now .pile{width:auto;height:calc(var(--u) * 18);display:flex;flex-direction:row-reverse;align-items:flex-end}
+.c-now .pile i{position:relative;left:auto;top:auto;right:auto;bottom:auto;font-size:calc(var(--u) * 16);line-height:1.1}
+.c-now .pile i:nth-of-type(1){font-size:calc(var(--u) * 16);left:auto;top:auto}
+.c-now .pile i:nth-of-type(2){font-size:calc(var(--u) * 11.5);margin-right:calc(var(--u) * -4)}
+.c-now .pile i:nth-of-type(3){font-size:calc(var(--u) * 9);margin-right:calc(var(--u) * -3)}
+.who{display:flex;align-items:center;gap:calc(var(--u) * .8);max-width:100%;margin:calc(var(--u) * -1.5) 0 calc(var(--u) * .8);z-index:2}
+.fs{display:flex;flex-direction:row-reverse;flex:none}
+.fs .av{width:calc(var(--u) * 8);height:calc(var(--u) * 8);font-size:calc(var(--u) * 3);margin-right:calc(var(--u) * -2)}
+.fs .av:first-child{margin-right:0;z-index:4}
+.fs .av:nth-child(2){z-index:3}.fs .av:nth-child(3){z-index:2}
+.fs .em{font-size:calc(var(--u) * 4.6)}
+.fs .none{background:var(--mut);color:var(--panel);font-size:calc(var(--u) * 3.6)}
+.fs .ask,.pl.ask{background:none;border:1.5px dashed var(--mut);color:var(--mut)}
+.pl{display:inline-flex;align-items:center;gap:calc(var(--u) * .6);min-width:0;height:calc(var(--u) * 6.5);padding:0 calc(var(--u) * 1.6) 0 calc(var(--u) * 1);border-radius:99px;background:hsl(var(--h) 42% 34%);color:#fff;font-weight:700;font-size:max(10px,calc(var(--u) * 2.9))}
+.pl i{font-size:calc(var(--u) * 3.9);line-height:1}
+.pl em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.faint{opacity:.6}
+
+/* apps */
+.fa{inset:0}
+.app,.dot{position:absolute;transform:translate(-50%,-50%)}
+.app{width:var(--e);height:var(--e);border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:calc(var(--e) * .52);line-height:1;font-weight:700}
+.app.folder{grid-template-columns:auto auto;place-content:center;gap:4%;font-size:calc(var(--e) * .28)}
+.dot{width:calc(var(--u) * 1.3);height:calc(var(--u) * 1.3);border-radius:50%;background:var(--mut);opacity:.5}
+.dot.mid{width:calc(var(--u) * 2.6);height:calc(var(--u) * 2.6);opacity:.8}
+
+/* a zone's ring, over the page */
+.fring .disc{cursor:pointer}
+.fring .mid{cursor:pointer}
+.fring .mid .aimed{margin:0;font-size:34px;line-height:1}
+.fring .mid .aimed .face{width:40px;height:40px}
+.fring .mid>*{pointer-events:none}
+.fring .slot .g{font-weight:400}
+.fring .slot .g.txt{font-weight:700}
+
+.fdlg h3{margin:0}
+.fdlg h2:focus{outline:none}
+.fdlg form{gap:12px}
+.fdlg textarea{font:inherit;width:100%;border:1.5px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
+.fdlg .result{min-height:0}
+.fdlg .result:empty{display:none}
+.fchips{display:flex;flex-wrap:wrap;gap:8px}
+dialog .fchip{display:block;position:relative;font-weight:600}
+dialog .fchip[hidden]{display:none}
+dialog .fchip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.fchip span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg)}
+.fchip input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fchip input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.loadf{position:relative;overflow:hidden;justify-self:start}
+dialog .loadf{display:inline-flex}
+.loadf input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.flinks{margin:0;padding:0;list-style:none}
+.flinks a{display:flex;align-items:center;min-height:44px}
+.ftoast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:var(--r);padding:10px 12px 10px 18px;min-height:56px;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:600}
+.ftoast[hidden]{display:none}
+.ftoast span{overflow-wrap:anywhere;padding-right:6px}
+.ftoast .btn{background:transparent;color:inherit;border-color:currentColor;flex:none}
+
+/* where it sits: a tile on the dashboard, or a page of its own */
+.tile.ftile{grid-row:span 2}
+.ftile .acts{display:flex;gap:4px;align-items:center}
+.fpage{display:grid;justify-items:center}
+.fpage .flick{width:min(100%,calc(100dvh - 250px),900px);min-width:min(100%,320px)}
+@media(max-width:480px){.ftile header p{display:none}}
+.top .back{color:inherit}
+.top .back{margin-right:12px}

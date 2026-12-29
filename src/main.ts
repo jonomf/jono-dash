@@ -2,6 +2,7 @@
 import { $, hub, start, syncLine } from "./frame.ts";
 import "./calendar/calendar.css";
 import { desktopFetch, invoke, isDesktop, type DesktopSettings } from "./desktop.ts";
+import { FlickView } from "./flick/view.ts";
 import { RingView } from "./ring/ring.ts";
 import { problemText, testText, urlProblem } from "./hub/records.ts";
 import { TILES } from "./tiles/index.ts";
@@ -32,7 +33,9 @@ function render() {
 
   const ctx: TileContext = { records: v.records, now, tz, connected: v.connected, lastSync: v.lastSync, sheetUrl: v.sheetUrl };
   const tiles = arrange(TILES, order("jonodash:order"), order("jonodash:hidden"));
-  $("#tiles").innerHTML = tiles.map((t) => {
+  // Flick keeps its place (a swipe may be under way on it); the others are drawn afresh after it
+  document.querySelectorAll("#tiles > [data-tile]").forEach((x) => x.remove());
+  $("#tiles").insertAdjacentHTML("beforeend", tiles.map((t) => {
     let body: string;
     try { body = t.today(ctx); } catch { body = `<p class="muted">This tile couldn't draw itself.</p>`; }
     const link = t.link?.(ctx);
@@ -41,8 +44,13 @@ function render() {
     return `<section class="tile ${esc(t.size ?? "normal")}${t.status === "coming" ? " coming" : ""}" data-tile="${esc(t.id)}" aria-labelledby="t-${esc(t.id)}">
       <header><div><h2 id="t-${esc(t.id)}">${esc(t.title)}</h2>${t.blurb ? `<p>${esc(t.blurb)}</p>` : ""}</div>${right}</header>
       <div class="body">${body}</div></section>`;
-  }).join("");
+  }).join(""));
+  flick.draw();
 }
+
+// ---------------------------------------------------------------- Flick: the phone's zones, first on the page
+const flick = new FlickView($("#flick"), { hub, connect: () => openSettings() });
+$("#flickSettings").addEventListener("click", () => flick.settings());
 
 document.addEventListener("click", (e) => {
   if ((e.target as HTMLElement).closest("[data-open-settings]")) openSettings();
@@ -53,7 +61,7 @@ $("#sync").addEventListener("click", () => (hub.view().connected ? hub.sync() : 
 const ring = new RingView(document.body, { hub, standalone: false, onClose: () => { if (location.hash === "#ring") history.replaceState(null, "", location.pathname + location.search); } });
 $("#doing").addEventListener("click", () => ring.open());
 document.addEventListener("keydown", (e) => {
-  if (ring.isOpen || dlg.open || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (ring.isOpen || flick.isOpen || dlg.open || e.ctrlKey || e.altKey || e.metaKey) return;
   const t = e.target as HTMLElement;
   if (t.closest("input, textarea, select, [contenteditable]")) return;
   if (e.key === "n" || e.key === "N") { e.preventDefault(); ring.open(); }
