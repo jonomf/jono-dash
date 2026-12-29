@@ -121,3 +121,27 @@ code{font-size:.92em;overflow-wrap:anywhere}
 /* two lists side by side in a wide tile */
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px}
 .list.two-col li{grid-template-columns:minmax(0,1fr) auto}
+
+/* emoji piles and people, on the day's timeline and the Now tile */
+.pile{position:relative;flex:none;width:50px;height:42px;display:inline-block;line-height:1}
+.pile i,.pile b{position:absolute;font-style:normal;font-weight:400}
+.pile i:nth-of-type(1){font-size:29px;left:4px;top:7px;z-index:2}
+.pile.n1 i:nth-of-type(1){left:9px}
+.pile i:nth-of-type(2){font-size:20px;right:0;top:0;z-index:1}
+.pile i:nth-of-type(3){font-size:17px;right:-2px;bottom:3px}
+.pile b{font-size:16px;right:-2px;bottom:-1px;z-index:3}
+.faces{isolation:isolate;display:inline-flex;flex:none;padding-right:2px}
+.faces i{width:30px;height:30px;border-radius:50%;border:2px solid var(--panel);margin-left:-9px;display:grid;place-items:center;font:700 11px/1 var(--f-body);color:#fff;background:hsl(var(--h) 42% 38%)}
+.faces i:first-child{margin-left:0}
+.faces i{position:relative;z-index:1}
+.faces i:nth-child(1){z-index:5}.faces i:nth-child(2){z-index:4}.faces i:nth-child(3){z-index:3}.faces i:nth-child(4){z-index:2}
+.faces .fe{background:var(--soft);color:var(--ink);font-size:16px;font-weight:600}
+.faces.sm i{width:22px;height:22px;font-size:8.5px;margin-left:-7px;border-width:1.5px}
+.faces.sm i:first-child{margin-left:0}
+.faces.sm .fe{font-size:12px}
+.sstrip{display:flex;flex-wrap:wrap;gap:8px 4px;align-items:center;margin-top:12px;color:inherit;text-decoration:none;border-radius:var(--r-sm);min-height:44px}
+.sitem{position:relative;display:inline-grid;justify-items:center;min-width:54px}
+.sitem .faces{position:absolute;left:0;top:25px;z-index:4}
+.sitem small{font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:3px}
+.sev{font-size:18px;align-self:start;margin:12px 2px 0}
+@media(hover:hover){.sstrip:hover small{color:var(--accent)}}

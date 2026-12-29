@@ -39,7 +39,7 @@ const LOG: object[] = [
   entry(8, 2, la(13, 45), { plan: "museum-day/s2" }), entry(9, 5, la(14, 5), { title: "Bus ride", extras: ["ph-test01:a:4"] }),
   ...[["rad", 1], ["good", 2], ["meh", 3], ["bad", 4], ["awful", 5]].map(([name, level], i) =>
     ({ k: "mood", id: `ph-test01:o:${i + 1}`, v: v++, dev: "ph-test01", name, level, emoji: "", pos: i, archived: false })),
-  { k: "moment", id: "ph-test01:m:1", v: v++, dev: "ph-test01", ts: la(9), kind: "note", text: "should be skipped" },
+  { k: "moment", id: "ph-test01:m:1", v: v++, dev: "ph-test01", ts: la(9), kind: "note", text: "An invented note" },
   { k: "plan", id: "backplan:p:museum-day", v: v++, dev: "bp-test01", name: "Museum afternoon", tz: TZ, deadline: la(15, 0), state: "active", steps },
   step("s1", "done", la(13, 30), la(13, 44)), step("s2", "done", la(13, 45), la(14, 2)), step("s3", "doing", la(14, 2), null),
 ];
@@ -105,6 +105,39 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
   problems.push(...errors.map((e) => `${tag}: ${e}`));
   await page.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
   await ctx.close();
+}
+
+// the timeline: people, feelings, a note and a one-off event
+{
+  const id = (l: string, n: number) => `ph-test01:${l}:${n}`;
+  const rec = (k: string, l: string, n: number, o: object) => ({ k, id: id(l, n), v: v++, dev: "ph-test01", ...o });
+  const link = (n: number, title: string, kind: string, emoji = "") => rec("link", "l", n, { title, kind, emoji, pos: n, archived: false });
+  const moment = (n: number, ts: number, o: object) => rec("moment", "n", n, { ts, kind: "note", title: "", text: "", mood: null, entry: null, tags: [], refs: [], src: null, ...o });
+  LOG.push(link(1, "Ana Pretend", "person"), link(2, "Bo", "person", "🐢"), link(3, "Cy Madeup", "person"), link(4, "Moon Base", "place", "🏠"),
+    act(9, "Phone", "📱", "5b8db8", "Life"), rec("tag", "t", 1, { name: "calm", emoji: "🌊", pos: 0, archived: false }),
+    entry(3, 2, la(8, 10), { links: [id("l", 1), id("l", 2)], extras: [id("a", 5)] }), entry(4, 1, la(9), { links: [id("l", 4)], title: "Drawing the timeline" }),
+    entry(6, 3, la(12, 20), { links: [id("l", 1), id("l", 2), id("l", 3), id("l", 4)] }),
+    moment(11, la(9, 40), { kind: "feeling", mood: id("o", 2), tags: [id("t", 1)] }), moment(12, la(10, 5), { text: "An invented note that is long enough to be cut off at the end of the line, so that it has to be opened.\nSecond line." }),
+    moment(13, la(14, 20), { kind: "event", text: "Asked about the pretend tickets", refs: [["activity", id("a", 9)], ["link", id("l", 3)]] }));
+  for (const size of sizes) for (const [theme, look] of [["fog", "light"], ["panel", "dark"], ["canopy", "light"]]) {
+    const { ctx, page, errors } = await open(size, look, theme, true, false, "day.html#v=timeline");
+    const tag = `timeline-${size.name}-${theme}`;
+    await page.waitForSelector(".srow.running .mark.ev");
+    await page.waitForTimeout(200);
+    if (!(await page.$eval("#story", (e) => e.scrollTop + e.clientHeight >= e.scrollHeight - 2))) problems.push(`${tag}: today doesn't open at the latest`);
+    await page.click(`[data-note="${id("n", 12)}"]`);
+    if ((await page.getAttribute(`[data-note="${id("n", 12)}"]`, "aria-expanded")) !== "true") problems.push(`${tag}: the note didn't open`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (wide > 0) problems.push(`${tag}: scrolls sideways by ${wide}px`);
+    await page.screenshot({ path: `${OUT}/${tag}.png`, fullPage: true });
+    await page.click('[data-view="day"]');
+    if (!(await page.isVisible("#cal")) || (await page.isVisible("#story"))) problems.push(`${tag}: Day doesn't bring the calendar back`);
+    await page.click('[data-view="timeline"]');
+    await page.click("#prev");
+    if ((await page.textContent("#story"))?.includes("Drawing the timeline")) problems.push(`${tag}: yesterday shows today`);
+    problems.push(...errors.map((e) => `${tag}: ${e}`));
+    await ctx.close();
+  }
 }
 
 // not connected, and the settings dialog

@@ -20,6 +20,10 @@ import { esc } from "../render.ts";
 import { dayWindow, startWords, weekDays, type CalBlock, type Track } from "../layout.ts";
 import { mount, type SelectInfo } from "../mount.ts";
 import { addDays, clock, dateOfDay, deviceZone, dur, instantOfWall, validZone, zoneName } from "../zone.ts";
+import { groupTotals, loggedTotal } from "../../logic/now.ts";
+import { story } from "../../logic/story.ts";
+import { bars } from "../../tiles/now.ts";
+import { storyHTML } from "./story-view.ts";
 import { hubTracks } from "./tracks.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
@@ -47,19 +51,19 @@ $("#look").addEventListener("click", () => { root.dataset.look = root.dataset.lo
 paintLook();
 
 // ---------------------------------------------------------------- state, kept in the address: #d=2026-06-10&v=week&tz=Asia/Tokyo
-interface State { day: number; view: "day" | "week"; tz: string }
+interface State { day: number; view: "day" | "week" | "timeline"; tz: string }
 function readState(): State {
   const q = new URLSearchParams(location.hash.slice(1));
   const tz = q.get("tz") && validZone(q.get("tz")!) ? q.get("tz")! : HERE;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q.get("d") ?? "");
   const day = m ? instantOfWall(+m[1], +m[2], +m[3], 12, 0, tz) : Date.now();
-  return { day, view: q.get("v") === "week" ? "week" : "day", tz };
+  return { day, view: q.get("v") === "week" ? "week" : q.get("v") === "timeline" ? "timeline" : "day", tz };
 }
 function writeState(s: State) {
   const q = new URLSearchParams();
   const today = dayWindow(Date.now(), s.tz, H).start === dayWindow(s.day, s.tz, H).start;
   if (!today) { const { y, m, d } = dateOfDay(dayWindow(s.day, s.tz, H).start, s.tz); q.set("d", `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`); }
-  if (s.view === "week") q.set("v", "week");
+  if (s.view !== "day") q.set("v", s.view);
   if (s.tz !== HERE) q.set("tz", s.tz);
   const h = q.toString();
   history.replaceState(null, "", h ? `#${h}` : location.pathname + location.search);
@@ -75,7 +79,7 @@ let zoom = Number(localStorage.getItem("jonodash:calzoom")) || (coarse ? 88 : 64
 if (!ZOOMS.includes(zoom)) zoom = 64;
 const hourHeight = () => (state.view === "week" ? Math.round(zoom * 0.625) : zoom);
 const cal = mount($("#cal"), {
-  view: state.view, tracks, date: state.day, tz: state.tz, deviceTz: HERE, dayStartHour: H, live: true,
+  view: state.view === "week" ? "week" : "day", tracks, date: state.day, tz: state.tz, deviceTz: HERE, dayStartHour: H, live: true,
   height: "max(420px, calc(100dvh - 300px))", hourHeight: hourHeight(), label: "Planned and done",
   onSelect: (b, info) => showDetail(b, info),
 });
@@ -118,8 +122,36 @@ function paint() {
 
   $<HTMLButtonElement>("#zoomOut").disabled = zoom === ZOOMS[0];
   $<HTMLButtonElement>("#zoomIn").disabled = zoom === ZOOMS.at(-1);
-  cal.update({ view: state.view, tracks, date: state.day, tz: state.tz, hourHeight: hourHeight() });
+  const telling = state.view === "timeline";
+  for (const [sel, hide] of [["#cal", telling], ["#story", !telling], ["#zoom", telling], ["#detail", telling], [".legend", telling], ["#totals", !telling]] as const) $(sel).hidden = hide;
+  if (telling) { paintStory(win, now, isToday); return; }
+  told = "";
+  cal.update({ view: state.view === "week" ? "week" : "day", tracks, date: state.day, tz: state.tz, hourHeight: hourHeight() });
 }
+
+// ---------------------------------------------------------------- the timeline
+/** Which day is drawn, so only another one moves to where it's at. */
+let told = "";
+const openNotes = new Set<string>();
+function paintStory(win: { start: number; end: number }, now: number, isToday: boolean) {
+  const recs = hub.view().records;
+  const el = $("#story");
+  const at = el.scrollTop;
+  el.innerHTML = storyHTML(story(recs, win.start, win.end, now), state.tz, openNotes);
+  const key = `${win.start} ${state.tz}`;
+  el.scrollTop = told === key ? at : isToday ? el.scrollHeight : 0;
+  // nothing to show yet: the first sync still has to land at the latest
+  told = el.querySelector(".story") ? key : "";
+  const end = Math.min(win.end, now);
+  $("#totals").innerHTML = `<h2>Where it went</h2><p class="muted">${dur(loggedTotal(recs, win.start, end))} logged</p>${bars(groupTotals(recs, win.start, end), 0)}`;
+}
+$("#story").addEventListener("click", (e) => {
+  const id = (e.target as Element).closest<HTMLElement>("[data-note]")?.dataset.note;
+  if (!id) return;
+  if (!openNotes.delete(id)) openNotes.add(id);
+  paint();
+  [...document.querySelectorAll<HTMLElement>("[data-note]")].find((b) => b.dataset.note === id)?.focus({ preventScroll: true });
+});
 
 function showDetail(b: CalBlock, info: SelectInfo) {
   const tz = state.tz;

@@ -11,7 +11,7 @@ export function entries(records: Records): EntryRec[] {
     .sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-const actOf = (records: Records, id: string): ActRec | undefined => {
+export const actOf = (records: Records, id: string): ActRec | undefined => {
   const a = records[id];
   return a && !a.del && a.k === "act" ? (a as ActRec) : undefined;
 };

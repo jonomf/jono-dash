@@ -9,6 +9,8 @@ import type { CalBlock, Track } from "../layout.ts";
 import { calendarHTML } from "../render.ts";
 
 export const DAY_PAGE = "./day.html";
+/** The day page, on its timeline. */
+export const TIMELINE_PAGE = `${DAY_PAGE}#v=timeline`;
 
 /** What happened: Now entries (not idle), each pointing at the plan step it carried out, if any. */
 export function actualTrack(records: Records, now: number): Track {

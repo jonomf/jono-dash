@@ -40,3 +40,35 @@
   .zsel select{flex:1;max-width:none}
   .cal-host{padding:8px 6px}
 }
+
+/* the timeline */
+[hidden]{display:none!important}
+#story{max-height:max(420px,calc(100dvh - 300px));overflow-y:auto}
+.story{list-style:none;margin:0;padding:4px 0 12px}
+.story-none{padding:40px 0;text-align:center;margin:0}
+.srow{display:grid;grid-template-columns:66px 14px minmax(0,1fr);--c:var(--accent)}
+.srow .t{font-size:13px;color:var(--mut);text-align:right;padding:14px 6px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.srow .line{justify-self:center;width:4px;border-radius:4px;margin:2px 0;background:var(--c);position:relative}
+.srow.quiet .line,.srow.alone .line{background:radial-gradient(circle,var(--mut) 1.2px,transparent 1.6px) center top/4px 8px repeat-y;opacity:.6}
+.running .t{color:var(--accent);font-weight:700}
+.running .line::after{content:"";position:absolute;bottom:0;left:-4px;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.sbody{padding:4px 0 6px 8px}
+.shead{display:flex;align-items:center;gap:10px}
+.sw{flex:1;line-height:1.3}
+.sw b,.sw span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw b{font-size:17px}
+.sw span{font-size:14px;color:var(--mut)}
+.running .sw span{color:var(--accent)}
+.srow.quiet .t{padding-top:5px}
+.srow .q{font-size:14px;color:var(--mut);margin:0;padding:2px 0 8px}
+.marks{display:grid;margin-top:2px}
+.mark{display:flex;align-items:flex-start;gap:7px;font-size:15px;line-height:1.4;padding:4px 0;border:0;background:none;text-align:left;width:100%;color:inherit}
+button.mark{cursor:pointer;min-height:44px;align-items:center}
+button.mark.open{align-items:flex-start}
+.mark time{font-size:12px;line-height:21px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mark.ev .me{font-size:20px;line-height:21px}
+.mw{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mn{color:var(--mut)}
+.open .mw{white-space:pre-wrap;overflow-wrap:anywhere}
+.dots{flex:none;background:var(--soft);border-radius:99px;padding:0 10px;font-weight:700;line-height:22px}
+#totals h2{margin-bottom:4px}

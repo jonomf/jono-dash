@@ -18,6 +18,9 @@ Tiles today:
 | **Books** | what's in progress or on loan, what's up next | the [Books page](books.html) here |
 | Garden, Projects | coming | |
 
+Tap the emoji in Now for the day's **timeline** (`day.html#v=timeline`), the same as the phone's day panel: each thing
+done with its emoji, people, feelings, one-off events and notes (⋯ opens one). It keeps the last week.
+
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
 what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component
 in `src/calendar/` (see its README), which Backplan can use too.

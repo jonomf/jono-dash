@@ -23,7 +23,7 @@ test("merge: same result whatever order versions arrive in", () => {
 
 test("merge: skips kinds it doesn't use and malformed rows, keeps the seq out", () => {
   const out = merge({}, [
-    { k: "moment", id: "m1", v: 1, dev: "x", text: "secret words" },
+    { k: "moment", id: "m1", v: 1, dev: "x", text: "no time" },
     { k: "day", id: "d1", v: 1, dev: "x", text: "note" },
     { k: "entry", id: "bad", v: "nope" },
     null, "string",
@@ -31,7 +31,7 @@ test("merge: skips kinds it doesn't use and malformed rows, keeps the seq out", 
   ]);
   assert.deepEqual(Object.keys(out), ["e1"]);
   assert.equal("seq" in out.e1, false);
-  assert.equal("links" in out.e1, false);
+  assert.deepEqual((out.e1 as EntryRec).links, ["ph-a:l:1"]);
 });
 
 test("a deleted entry keeps its start; a deletion of one never seen is dropped", () => {
@@ -73,6 +73,16 @@ test("prune keeps recent entries and the newest few, drops old ones", () => {
   assert.equal(ids.length, KEEP_ENTRIES);
   assert.ok(ids.includes("fresh"));
   assert.ok(ids.includes("old19") && !ids.includes("old0"));
+});
+
+test("moments: the last week's are kept, a deleted one goes, and an event keeps who and what", () => {
+  const now = la(12);
+  const m = (id: string, ts: number, extra = {}) => ({ k: "moment", id, v: 1, dev: "ph", ts, kind: "note", title: "", text: "Made up", mood: null, entry: null, tags: [], refs: [], ...extra });
+  let recs = merge({}, [m("new", now - 3_600_000), m("old", now - 9 * 86_400_000), m("ev", now, { kind: "event", refs: [["activity", "a1"], ["link", "l1"], "bad"] })]);
+  assert.deepEqual((recs.ev as any).refs, [["activity", "a1"], ["link", "l1"]]);
+  recs = merge(recs, [{ k: "moment", id: "new", v: 2, dev: "ph", del: true }, { k: "moment", id: "never", v: 2, dev: "ph", del: true }]);
+  assert.equal(recs.new.del, true);
+  assert.deepEqual(Object.keys(prune(recs, now)).sort(), ["ev", "new"]);
 });
 
 test("prune drops plans long past and keeps definitions", () => {

@@ -4,7 +4,7 @@
 // ring's answers (src/logic/doing.ts) and its own pages' records (`save`): kept in the outbox, pushed
 // first at the next sync.
 import { batch, enqueue, front, local, sent, stamp, type OutRec } from "./outbox.ts";
-import { applyReply, emptyState, nextRequest, problemOf, prune, READS, type HubState, type Problem, type Records, type Reply, type Request } from "./records.ts";
+import { applyReply, dropOldMoments, emptyState, nextRequest, problemOf, prune, READS, type HubState, type Problem, type Records, type Reply, type Request } from "./records.ts";
 
 const CONFIG = "jonodash:hub";
 const STATE = "jonodash:hub:state";
@@ -198,7 +198,7 @@ export class HubClient {
         if (typeof reply.sheetUrl === "string" && /^https:\/\/docs\.google\.com\//.test(reply.sheetUrl)) sheetUrl = reply.sheetUrl;
         // what was pushed is saved at the version the hub has
         let st = applyReply({ ...this.state(), records: local(this.state().records, push) }, reply);
-        if (!reply.more) st = { ...st, records: prune(st.records, this.now()) };
+        st = { ...st, records: reply.more ? dropOldMoments(st.records, this.now()) : prune(st.records, this.now()) };
         this.write(STATE, JSON.stringify(st));
         const stuck = !!reply.more && st.since <= before.since && st.epoch === before.epoch;
         if (stuck) throw new HubError("hub");

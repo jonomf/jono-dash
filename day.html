@@ -43,19 +43,21 @@
       <button class="btn" id="next" type="button" aria-label="Next day">›</button>
     </div>
     <div class="seg" role="group" aria-label="View">
+      <button class="btn" type="button" data-view="timeline" aria-pressed="false">Timeline</button>
       <button class="btn" type="button" data-view="day" aria-pressed="true">Day</button>
       <button class="btn" type="button" data-view="week" aria-pressed="false">Week</button>
     </div>
-    <div class="seg" role="group" aria-label="Zoom">
+    <div class="seg" id="zoom" role="group" aria-label="Zoom">
       <button class="btn" type="button" id="zoomOut" aria-label="Zoom out">−</button>
       <button class="btn" type="button" id="zoomIn" aria-label="Zoom in">+</button>
     </div>
     <label class="zsel">Times in <select id="zone" aria-label="Show times in"></select></label>
   </div>
   <div class="day-layout">
-    <section class="tile cal-host" aria-label="Calendar"><div id="cal"></div></section>
+    <section class="tile cal-host" aria-label="Calendar"><div id="cal"></div><div id="story" tabindex="0" role="region" aria-label="Timeline" hidden></div></section>
     <aside class="tile detail" aria-label="Details">
       <div id="detail" role="status" aria-live="polite"><p class="muted">Tap or click a block to see it here.</p></div>
+      <div id="totals" hidden></div>
       <div class="legend">
         <h3>Reading it</h3>
         <ul>

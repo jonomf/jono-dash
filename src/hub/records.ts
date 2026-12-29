@@ -2,11 +2,12 @@
 // The contract is hub/PROTOCOL.md in the now-widget repo. Adapted from Backplan's hub.ts.
 //
 // Jono Dash keeps `act` (name, emoji, colour, group, order, shown, archived), `entry` (act, start,
-// extras, title, context, plan), `plan` and `step` records, plus what the doing ring needs to answer
-// like Now: `mood` (name, level, order) and `link` (title, kind, archived; only to find Mom for a
-// step with her lane), and its own `movie`, `movies`, `recipe` and `doc` records (docs/movies.md, docs/cooking.md,
+// extras, people and places, title, context, plan), `moment` (feelings, notes, readings and events: only the
+// last week's, for the day's timeline), `plan` and `step` records, plus what the doing ring needs to answer
+// like Now: `mood` (name, level, order) and `link` (title, kind, emoji, archived), the words moments use
+// (`tag`, `tracker`), and its own `movie`, `movies`, `recipe` and `doc` records (docs/movies.md, docs/cooking.md,
 // docs/things.md). Everything
-// else in the log (moments, diary days, trackers…) is skipped and never stored. It writes only
+// else in the log (diary days…) is skipped and never stored. It writes only
 // through the doing ring (src/logic/doing.ts) and the pages (movies, recipes, trips, inventory, books).
 
 export type StepStatus = "todo" | "doing" | "paused" | "done" | "skipped";
@@ -19,10 +20,17 @@ export interface ActRec extends Rec {
   pos: number; show: boolean; archived: boolean;
 }
 /** An entry runs until the next one starts. `act` "idle" is doing nothing. `ctx`: its context (a link id). */
-export interface EntryRec extends Rec { k: "entry"; act: string; start: number; extras: string[]; title: string | null; ctx: string | null; plan?: string }
+export interface EntryRec extends Rec { k: "entry"; act: string; start: number; extras: string[]; title: string | null; ctx: string | null; links: string[]; plan?: string }
+/** Something at one moment: a feeling, note, reading of a tracker, or event. `refs`: an event's activity and people. */
+export interface MomentRec extends Rec {
+  k: "moment"; ts: number; kind: string; title: string; text: string; mood: string | null; entry: string | null;
+  tags: string[]; refs: [string, string][]; tracker?: string; value?: string; amount?: number | null;
+}
+export interface TagRec extends Rec { k: "tag"; name: string; emoji: string }
+export interface TrackerRec extends Rec { k: "tracker"; name: string; emoji: string; kind: string; unit: string }
 /** level 1 (best) to 5 (worst), as in Daylio */
 export interface MoodRec extends Rec { k: "mood"; name: string; level: number; emoji: string; pos: number; archived: boolean }
-export interface LinkRec extends Rec { k: "link"; title: string; kind: string; archived: boolean }
+export interface LinkRec extends Rec { k: "link"; title: string; kind: string; emoji: string; archived: boolean }
 export interface PlanStep { key: string; title: string; start: number; end: number; kind: string; who: string[] }
 export interface PlanRec extends Rec { k: "plan"; name: string; tz: string; deadline: number; state: "active" | "closed"; steps: PlanStep[] }
 export interface StepRec extends Rec { k: "step"; plan: string; step: string; status: StepStatus; started: number | null; ended: number | null; entry: string | null }
@@ -46,7 +54,7 @@ export interface HubState {
   reads: number;
 }
 /** Goes up when a kind is added to `keep`: a browser that read the log before then reads it once more from the start. */
-export const READS = 5;
+export const READS = 6;
 export const emptyState = (): HubState => ({ since: 0, epoch: 0, records: {}, reads: READS });
 
 export const PAGE = 500;
@@ -55,8 +63,8 @@ export const stepRecId = (planId: string, key: string) => `backplan:s:${planId}/
 
 /** Entries kept whatever their age, newest first: enough for "the last few" and what's on. */
 export const KEEP_ENTRIES = 12;
-/** Older entries than this are dropped (today's totals need at most a day and a bit). */
-export const KEEP_ENTRY_MS = 3 * 24 * 60 * 60_000;
+/** Older entries and moments than this are dropped: the day page goes back a week. */
+export const KEEP_ENTRY_MS = 8 * 24 * 60 * 60_000;
 /** Plans and progress this long past are dropped. */
 export const KEEP_PLAN_MS = 60 * 24 * 60 * 60_000;
 
@@ -99,10 +107,31 @@ export function keep(raw: unknown, have: Records): Rec | null {
         ...base, k: "entry", act: typeof r.act === "string" ? r.act : "idle", start: r.start,
         extras: strs(r.extras), title: typeof r.title === "string" && r.title.trim() ? r.title : null,
         ctx: typeof r.ctx === "string" && r.ctx ? r.ctx : null,
+        links: strs(r.links),
       };
       if (typeof r.plan === "string") e.plan = r.plan;
       return e;
     }
+    case "moment": {
+      if (r.del) {
+        const had = have[r.id] as MomentRec | undefined;
+        return had ? ({ ...base, del: true, ts: had.ts } as Rec) : null;
+      }
+      if (!isNum(r.ts)) return null;
+      const m: MomentRec = {
+        ...base, k: "moment", ts: r.ts, kind: String(r.kind ?? "note"), title: String(r.title ?? ""), text: String(r.text ?? ""),
+        mood: typeof r.mood === "string" ? r.mood : null, entry: typeof r.entry === "string" ? r.entry : null, tags: strs(r.tags),
+        refs: (Array.isArray(r.refs) ? r.refs : []).filter((x: unknown): x is [string, string] => Array.isArray(x) && strs(x).length === 2),
+      };
+      if (typeof r.tracker === "string") Object.assign(m, { tracker: r.tracker, value: String(r.value ?? ""), amount: isNum(r.amount) ? r.amount : null });
+      return m;
+    }
+    case "tag":
+      if (r.del) return { ...base, del: true };
+      return { ...base, k: "tag", name: String(r.name ?? ""), emoji: String(r.emoji ?? "") } as TagRec;
+    case "tracker":
+      if (r.del) return { ...base, del: true };
+      return { ...base, k: "tracker", name: String(r.name ?? ""), emoji: String(r.emoji ?? ""), kind: String(r.kind ?? ""), unit: String(r.unit ?? "") } as TrackerRec;
     case "plan": {
       if (r.del) return { ...base, del: true };
       if (!Array.isArray(r.steps) || !isNum(r.deadline)) return null;
@@ -139,7 +168,7 @@ export function keep(raw: unknown, have: Records): Rec | null {
     }
     case "link": {
       if (r.del) return { ...base, del: true };
-      return { ...base, k: "link", title: String(r.title ?? ""), kind: String(r.kind ?? "other"), archived: r.archived === true } as LinkRec;
+      return { ...base, k: "link", title: String(r.title ?? ""), kind: String(r.kind ?? "other"), emoji: String(r.emoji ?? ""), archived: r.archived === true } as LinkRec;
     }
     default:
       return null;
@@ -158,11 +187,17 @@ export function merge(records: Records, incoming: unknown[]): Records {
   return out;
 }
 
+/** Without the moments from before the last week. Also used between pages: a first read passes years of them. */
+export function dropOldMoments(records: Records, now: number): Records {
+  return Object.fromEntries(Object.entries(records).filter(([, r]) => r.k !== "moment" || (r as MomentRec).ts > now - KEEP_ENTRY_MS));
+}
+
 /**
  * Drop what the dashboard will never show, so the browser's storage stays small: entries older
  * than a few days (the newest few are always kept, deleted ones count), and plans long past.
  */
-export function prune(records: Records, now: number): Records {
+export function prune(all: Records, now: number): Records {
+  const records = dropOldMoments(all, now);
   const entries = Object.values(records).filter((r): r is EntryRec => r.k === "entry")
     .sort((a, b) => b.start - a.start || (b.id > a.id ? 1 : -1));
   const keepIds = new Set(entries.slice(0, KEEP_ENTRIES).map((e) => e.id));
