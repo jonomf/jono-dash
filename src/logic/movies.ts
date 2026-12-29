@@ -10,7 +10,9 @@ export interface MovieFields {
   t: string; y: number | null; st: Status; r?: number; note?: string; on?: string; with?: string[]; for?: string[];
   fav?: number; again?: number; lib?: LibStatus; due?: string; at?: string;
 }
-export interface ListMovie extends MovieFields { k: string; rec?: string[]; lists?: string[]; own?: string; src?: string; o?: number; tv?: number }
+export interface ListMovie extends MovieFields { k: string; rec?: string[]; lists?: string[]; own?: string; src?: string; o?: number; tv?: number;
+  /** its place on a ranked list: list -> number */
+  nth?: Record<string, number> }
 export interface MovieList {
   asof: string;
   movies: Record<string, ListMovie>;
@@ -113,6 +115,8 @@ export function score(m: Movie): number {
   const a = [m.f.im ? m.f.im * 10 : null, m.f.tm ?? null].filter((x): x is number => x !== null);
   return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 }
+/** The movies on a list: by place when the list is ranked, else oldest first. */
+export const onList = (all: Movie[], l: string) => all.filter((m) => m.lists?.includes(l)).sort((a, b) => (a.nth?.[l] ?? 9999) - (b.nth?.[l] ?? 9999) || (a.y ?? 0) - (b.y ?? 0));
 export const length = (n?: number) => (n ? `${n >= 60 ? `${Math.floor(n / 60)}h ` : ""}${n % 60 ? `${n % 60}m` : ""}`.trim() : "");
 export const keyFor = (t: string, y: number | null) =>
   (t.normalize("NFKD").replace(/[\u0300-\u036f']/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "movie").slice(0, 80) + (y ? `-${y}` : "");

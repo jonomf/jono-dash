@@ -14,6 +14,8 @@ skip kinds they don't know.
 - `movie`, id `jonodash:movie:<key>`: the changes to one movie, whole each time, in `c`. They go on top of the list.
   `c.st` is `want`, `seen` or `gone`. The key `_prefs` holds `{on: [services]}`.
 
+A movie on a ranked list has its place in `nth: {<list>: <number>}`; the page shows that list in order.
+
 Shapes (`MovieList`, `Facts`, `MovieFields`) are in `src/logic/movies.ts`.
 
 ## The movies file

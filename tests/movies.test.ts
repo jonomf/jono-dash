@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HubClient, type Fetch } from "../src/hub/client.ts";
 import { emptyState, merge, type Records } from "../src/hub/records.ts";
-import { CHUNK, daysTo, https, keyFor, mine, movies, pack, pieces, PREFS_KEY, readFile, recId, recordsFor, score, services, unpack, type MovieData, type MovieList, type MoviesFile } from "../src/logic/movies.ts";
+import { CHUNK, daysTo, https, keyFor, mine, movies, onList, pack, pieces, PREFS_KEY, readFile, recId, recordsFor, score, services, unpack, type MovieData, type MovieList, type MoviesFile } from "../src/logic/movies.ts";
 
 // Invented movies only.
 const list: MovieList = {
@@ -134,4 +134,11 @@ test("a browser that read the hub before movies were kept reads it once more", a
   assert.ok(c.view().records[recId("x")]);
   await c.sync();
   assert.equal(h.sent.at(-1).since, 1);
+});
+
+test("a ranked list goes by place, any other by year", () => {
+  const m = (t: string, y: number, n?: number) => ({ k: t, t, y, st: "want" as const, lists: ["Top"], ...(n ? { nth: { Top: n } } : {}), f: {} });
+  assert.deepEqual(onList([m("c", 1990, 2), m("d", 2020, 1)], "Top").map((x) => x.t), ["d", "c"]);
+  assert.deepEqual(onList([m("c", 1990), m("a", 1950)], "Top").map((x) => x.t), ["a", "c"]);
+  assert.equal(onList([m("c", 1990)], "Other").length, 0);
 });

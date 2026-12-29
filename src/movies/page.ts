@@ -3,7 +3,7 @@
 import "../styles/movies.css";
 import { $, hub, start, syncLine } from "../frame.ts";
 import {
-  CARD, changesOf, copies, dayKey, daysTo, FREE, https, keyFor, length, mine, movies, onShelf, others, PREFS_KEY, readFile,
+  CARD, changesOf, copies, dayKey, daysTo, FREE, https, keyFor, length, mine, movies, onList, onShelf, others, PREFS_KEY, readFile,
   recId, recordsFor, score, SERVICES, services, SUBS, waiting, type LibStatus, type Movie, type MovieData, type MovieFields,
 } from "../logic/movies.ts";
 import { esc } from "../tiles/registry.ts";
@@ -146,11 +146,13 @@ function drawSeen() {
 }
 
 // ---------------------------------------------------------------- lists, services
+const opened = new Set<string>();
 function drawLists() {
   put("#lgrid", D!.list.lists.map((l) => {
-    const L = all.filter((m) => m.lists?.includes(l)).sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+    const L = onList(all, l), nth = (m: Movie) => m.nth?.[l], named = (m: Movie) => `${nth(m) ? `${nth(m)}. ` : ""}${m.t}`;
     const nx = L.filter((m) => m.st === "want" && has(m)).sort((a, b) => score(b) - score(a))[0];
-    return `<div class="lcard"><h3>${esc(l)}</h3><div class="muted">${L.filter((m) => m.st === "seen").length} of ${L.length} seen</div><div class="blocks">${L.map((m) => `<button type="button" class="${m.st === "seen" ? "y" : ""}" data-k="${esc(m.k)}" title="${esc(m.t)} (${m.y})" aria-label="${esc(m.t)}, ${m.y}, ${m.st === "seen" ? "seen" : "not yet"}"></button>`).join("")}</div>${nx ? `<div>Best one you can stream now: <b>${esc(nx.t)}</b>, ${esc(where(nx))}</div>` : ""}</div>`;
+    return `<div class="lcard"><h3>${esc(l)}</h3><div class="muted">${L.filter((m) => m.st === "seen").length} of ${L.length} seen</div><div class="blocks">${L.map((m) => `<button type="button" class="${m.st === "seen" ? "y" : ""}" data-k="${esc(m.k)}" title="${esc(named(m))} (${m.y})" aria-label="${esc(named(m))}, ${m.y}, ${m.st === "seen" ? "seen" : "not yet"}"></button>`).join("")}</div>${nx ? `<div>Best one you can stream now: <b>${esc(nx.t)}</b>, ${esc(where(nx))}</div>` : ""}
+      <details class="ticks" data-l="${esc(l)}"${opened.has(l) ? " open" : ""}><summary>Tick off what you’ve seen</summary><ul>${L.map((m) => `<li><button type="button" class="tick" role="checkbox" aria-checked="${m.st === "seen"}" data-tick="${esc(m.k)}"><i></i><span>${esc(named(m))} <small>${m.y ?? ""}</small></span></button></li>`).join("")}</ul></details></div>`;
   }).join(""));
   $("#lists").hidden = !D!.list.lists.length;
 }
@@ -280,6 +282,7 @@ document.addEventListener("click", (e) => {
     if (!d.again) $("#pick").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
     return;
   }
+  if (d.tick) { flush(); return save(d.tick, { st: byKey(d.tick)?.st === "seen" ? "want" : "seen" }); }
   if (d.svc) {
     const s = new Set(on);
     if (!s.delete(d.svc)) s.add(d.svc);
@@ -303,6 +306,7 @@ document.addEventListener("click", (e) => {
   else if (d.for) { const s = new Set(m.for ?? []); if (!s.delete(d.for)) s.add(d.for); save(openK, { for: [...s] }); }
   else if (d.gone) { const k = openK; close(); save(k, { st: "gone", lib: "" }); }
 });
+document.addEventListener("toggle", (e) => { const t = e.target as HTMLDetailsElement, l = t.dataset?.l; if (l) { if (t.open) opened.add(l); else opened.delete(l); } }, true);
 document.addEventListener("change", (e) => {
   const t = e.target as HTMLInputElement;
   if (t.id === "file" || t.dataset.file !== undefined) return void load(t);
