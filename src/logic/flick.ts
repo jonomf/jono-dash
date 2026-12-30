@@ -7,7 +7,7 @@ import { docId, docs } from "./docs.ts";
 import { actOf } from "./now.ts";
 import { actSlot, buildRing, FEEL_SLOTS, FACE_NAMES, latestEntry, onNow, type Pick, type Slot, type Up } from "./ring.ts";
 import type { Item, Items } from "./stroke.ts";
-import { story, type Thing } from "./story.ts";
+import { person, story, type Thing } from "./story.ts";
 
 // ---------------------------------------------------------------- the zones
 
@@ -260,7 +260,7 @@ export function scene(r: Records, now: number, tz: string): Scene {
   }
   return {
     on: e && on ? {
-      id: e.id, title: on.title, since: e.start, with: linkThings(r, e, "person").map(thing), place: place(e), context: ctx ? thing(ctx) : null,
+      id: e.id, title: on.title, since: e.start, with: linkThings(r, e, "person").map((l) => person(r, l)), place: place(e), context: ctx ? thing(ctx) : null,
       acts: [e.act, ...e.extras.filter((x) => x !== e.act)].map((id) => actOf(r, id)).filter((a): a is ActRec => !!a).map((a) => ({ name: a.name, emoji: a.emoji })),
     } : null,
     idle: e && !on ? e.start : null,

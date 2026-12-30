@@ -54,6 +54,8 @@
 .st .sn{left:calc(var(--u) * 2.7);top:calc(var(--u) * 2.6);z-index:3;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:99px;font:700 calc(var(--u) * 2.4)/.6 var(--f-body);padding:0 calc(var(--u) * .5) calc(var(--u) * .9)}
 
 .av{display:inline-grid;place-items:center;border-radius:50%;border:2px solid var(--panel);background:hsl(var(--h,0) 42% 38%);color:#fff;font-weight:700;flex:none;line-height:1}
+.av.pic{overflow:hidden}
+.av.pic img{width:100%;height:100%;object-fit:cover;display:block}
 .av.em{background:var(--soft);color:var(--ink)}
 
 /* Mom and Now: a picture, then words along the bottom edge */

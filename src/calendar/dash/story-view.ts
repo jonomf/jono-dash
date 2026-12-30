@@ -8,7 +8,7 @@ export function faces(people: Thing[], small = false, most = 5): string {
   const shown = people.length > most ? people.slice(0, most - 1) : people;
   const more = people.length - shown.length;
   return `<span class="faces${small ? " sm" : ""}" role="img" aria-label="${esc(people.map((p) => p.name).join(", "))}">${shown.map((p) =>
-    p.emoji ? `<i class="fe" title="${esc(p.name)}">${esc(p.emoji)}</i>` : `<i style="--h:${hue(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</i>`).join("")}${more ? `<i class="fe">+${more}</i>` : ""}</span>`;
+    p.photo ? `<i class="pic" title="${esc(p.name)}"><img src="${esc(p.photo)}" alt=""></i>` : p.emoji ? `<i class="fe" title="${esc(p.name)}">${esc(p.emoji)}</i>` : `<i style="--h:${hue(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</i>`).join("")}${more ? `<i class="fe">+${more}</i>` : ""}</span>`;
 }
 
 export const symbol = (t: Thing) => esc(t.emoji || [...t.name][0]?.toUpperCase() || "•");

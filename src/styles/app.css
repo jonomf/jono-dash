@@ -135,6 +135,8 @@ code{font-size:.92em;overflow-wrap:anywhere}
 .faces i:first-child{margin-left:0}
 .faces i{position:relative;z-index:1}
 .faces i:nth-child(1){z-index:5}.faces i:nth-child(2){z-index:4}.faces i:nth-child(3){z-index:3}.faces i:nth-child(4){z-index:2}
+.faces .pic{overflow:hidden;background:var(--soft)}
+.faces .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .faces .fe{background:var(--soft);color:var(--ink);font-size:16px;font-weight:600}
 .faces.sm i{width:22px;height:22px;font-size:8.5px;margin-left:-7px;border-width:1.5px}
 .faces.sm i:first-child{margin-left:0}

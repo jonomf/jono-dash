@@ -36,7 +36,7 @@ function face(k: number | null): string {
 }
 const glyph = (g: string) => (g.startsWith("face:") ? face(Number(g.slice(5))) : `<span class="g${/^[\p{L}\p{N}]/u.test(g) ? " txt" : ""}">${esc(g)}</span>`);
 const symbol = (t: Thing) => t.emoji || [...t.name][0]?.toUpperCase() || "•";
-const avatar = (p: Thing, more = "") => (p.emoji ? `<i class="av em" ${more}>${esc(p.emoji)}</i>` : `<i class="av" style="--h:${hue(p.name)}" ${more}>${esc(initials(p.name))}</i>`);
+const avatar = (p: Thing, more = "") => (p.photo ? `<i class="av pic" ${more}><img src="${esc(p.photo)}" alt=""></i>` : p.emoji ? `<i class="av em" ${more}>${esc(p.emoji)}</i>` : `<i class="av" style="--h:${hue(p.name)}" ${more}>${esc(initials(p.name))}</i>`);
 
 export interface FlickOptions { hub: HubClient; /** opens the hub's settings */ connect: () => void }
 
