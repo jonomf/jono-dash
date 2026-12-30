@@ -1,5 +1,5 @@
 // Jono Dash: the day page. Planned (Backplan steps) next to done (Now entries) for one day or a
-// week, from the same hub as the dashboard. Read-only.
+// week, from the same hub as the dashboard. Read-only, but for taking a photo off its shelf.
 import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource/red-hat-display/700.css";
 import "@fontsource/red-hat-display/800.css";
@@ -26,11 +26,13 @@ import { groupTotals, loggedTotal } from "../../logic/now.ts";
 import { books } from "../../logic/books.ts";
 import { coverOf } from "../../logic/covers.ts";
 import { movies } from "../../logic/movies.ts";
+import { shots, takeOff } from "../../logic/photos.ts";
 import { story, type Row } from "../../logic/story.ts";
 import { movieData } from "../../movies/data.ts";
 import { bars } from "../../tiles/now.ts";
 import { offer } from "../../logic/ring.ts";
 import { shelvesHTML } from "./shelf-view.ts";
+import { openedHTML } from "./shot-view.ts";
 import { storyHTML } from "./story-view.ts";
 import { hubTracks } from "./tracks.ts";
 
@@ -161,15 +163,37 @@ function paintStory(win: { start: number; end: number }, now: number, isToday: b
   const el = $("#story");
   const at = el.scrollTop;
   const rows = story(recs, win.start, win.end, now);
+  const along = [...el.querySelectorAll<HTMLElement>(".prints")].map((x) => x.scrollLeft);
   el.innerHTML = state.view === "shelves" ? shelvesHTML(rows, state.tz, openNotes, isToday ? offer(recs, now) : null, covers(recs)) : storyHTML(rows, state.tz, openNotes);
   const key = `${state.view} ${win.start} ${state.tz}`;
+  const was = told;
   el.scrollTop = told === key ? at : isToday ? el.scrollHeight : 0;
   // nothing to show yet: the first sync still has to land at the latest
+  if (was === key) el.querySelectorAll<HTMLElement>(".prints").forEach((x, i) => { x.scrollLeft = along[i] ?? 0; });
   told = el.querySelector(".story, .shelves") ? key : "";
   const end = Math.min(win.end, now);
   $("#totals").innerHTML = `<h2>Where it went</h2><p class="muted">${dur(loggedTotal(recs, win.start, end))} logged</p>${bars(groupTotals(recs, win.start, end), 0)}`;
 }
+const opened = $<HTMLDialogElement>("#shot");
+opened.addEventListener("click", (e) => {
+  const t = e.target as HTMLElement;
+  if (t === opened || t.closest("[data-close]")) return opened.close();
+  const off = t.closest<HTMLElement>("[data-off]");
+  if (!off) return;
+  if (!off.dataset.sure) {
+    off.dataset.sure = "1";
+    off.textContent = "Yes, take it off";
+    opened.querySelector(".fine")!.textContent = "It goes from the shelf on every device. The full photo stays in your Drive if it’s there.";
+    return;
+  }
+  hub.save(takeOff(hub.view().records, off.dataset.off!));
+  opened.close();
+  hub.sync();
+});
 $("#story").addEventListener("click", (e) => {
+  const pic = (e.target as Element).closest<HTMLElement>("[data-shot]")?.dataset.shot;
+  const s = pic && shots(hub.view().records).find((x) => x.id === pic);
+  if (s) { opened.innerHTML = openedHTML(s, state.tz); opened.showModal(); return; }
   const id = (e.target as Element).closest<HTMLElement>("[data-note]")?.dataset.note;
   if (!id) return;
   if (!openNotes.delete(id)) openNotes.add(id);

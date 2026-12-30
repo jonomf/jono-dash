@@ -1,7 +1,7 @@
 // A day as its timeline tells it, the same as the phone's day panel (DayStory.kt in now-widget): oldest
 // first, a row for each thing done, and under it what was noted along the way. Pure.
 import type { ActRec, EntryRec, LinkRec, MomentRec, MoodRec, Rec, Records, TagRec, TrackerRec } from "../hub/records.ts";
-import { photoOf } from "./photos.ts";
+import { photoOf, shots, type Shot } from "./photos.ts";
 import { actOf, argbCss, entries, entryName } from "./now.ts";
 
 /** `photo`: a person's picture, when the hub has one (logic/photos.ts). */
@@ -13,6 +13,8 @@ export interface Row {
   /** "did"; "quiet" is nothing in particular; "alone" is marks from when nothing was logged */
   kind: "did" | "quiet" | "alone";
   name: string; acts: Thing[]; people: Thing[]; place: Thing | null; context: Thing | null; color?: string; marks: Mark[];
+  /** photos he put there, by when each was taken */
+  photos: Shot[];
 }
 
 /** A quiet stretch shorter than this, with nothing noted in it, isn't worth a row. */
@@ -77,15 +79,26 @@ export function story(r: Records, from: number, to: number, now: number): Row[] 
     const id = m.entry && shown.has(m.entry) ? m.entry : spans.findLast((s) => m.ts >= s.start && (m.ts < s.end || s.running))?.e.id;
     if (id) under.set(id, [...(under.get(id) ?? []), m]); else alone.push(m);
   }
+  const pics = new Map<string, Shot[]>();
+  const loose: Shot[] = [];
+  for (const p of shots(r)) {
+    if (p.ts < from || p.ts >= to) continue;
+    const id = spans.findLast((s) => p.ts >= s.start && (p.ts < s.end || s.running))?.e.id;
+    if (id) pics.set(id, [...(pics.get(id) ?? []), p]); else loose.push(p);
+  }
   const rows: Row[] = [];
   for (const { e, start, end, running } of spans) {
     const marks = (under.get(e.id) ?? []).map((m) => mark(r, m));
     const quiet = e.act === "idle";
-    if (quiet && !marks.length && end - start < QUIET_MS) continue;
-    rows.push({ id: e.id, start, end, running, kind: quiet ? "quiet" : "did", marks, ...what(r, e) });
+    const photos = pics.get(e.id) ?? [];
+    if (quiet && !marks.length && !photos.length && end - start < QUIET_MS) continue;
+    rows.push({ photos, id: e.id, start, end, running, kind: quiet ? "quiet" : "did", marks, ...what(r, e) });
   }
   for (const m of alone) {
-    rows.push({ id: m.id, start: m.ts, end: m.ts, running: false, kind: "alone", name: "", acts: [], people: [], place: null, context: null, marks: [mark(r, m)] });
+    rows.push({ id: m.id, start: m.ts, end: m.ts, running: false, kind: "alone", name: "", acts: [], people: [], place: null, context: null, marks: [mark(r, m)], photos: [] });
+  }
+  for (const p of loose) {
+    rows.push({ id: p.id, start: p.ts, end: p.ts, running: false, kind: "alone", name: "", acts: [], people: [], place: null, context: null, marks: [], photos: [p] });
   }
   return rows.sort((a, b) => a.start - b.start);
 }

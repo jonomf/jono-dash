@@ -6,6 +6,7 @@ import { hue, type Row } from "../../logic/story.ts";
 import type { Up } from "../../logic/ring.ts";
 import { clock, dur } from "../zone.ts";
 import { esc } from "../render.ts";
+import { prints } from "./shot-view.ts";
 import { faces, last, markHTML, symbol } from "./story-view.ts";
 
 /** An activity this long fills its board; a longer one doesn't get a longer board. */
@@ -21,19 +22,21 @@ const PLANT = `<svg class="plant" viewBox="0 0 80 78" aria-hidden="true"><path c
 /** A cover, over its title: a picture that doesn't load leaves the title showing. */
 const coverHTML = (c: Cover) => `<span class="cover ${c.kind}" style="--h:${hue(c.title)}" aria-hidden="true"><span>${esc(c.title)}</span>${c.src ? `<img src="${esc(c.src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}</span>`;
 
-function standing(r: Row, cover: Cover | null): string {
+function standing(r: Row, cover: Cover | null, tz: string): string {
   const acts = r.acts.slice(0, 3), felt = last(r.marks);
   const pile = acts.length ? `<span class="combo n${acts.length}">${acts.map((a) => `<i>${symbol(a)}</i>`).join("")}${felt ? `<b>${esc(felt)}</b>` : ""}</span>` : "";
   const did = [...new Set(r.marks.filter((m) => m.event && m.emoji).map((m) => m.emoji))];
   const room = Math.max(1, MOST - Math.max(0, r.people.length - 1) - (cover ? 1 : 0));
   const things = did.length ? `<span class="bits" aria-hidden="true">${did.slice(0, room).map((e) => `<span class="bit">${esc(e)}</span>`).join("")}</span>` : "";
-  const plant = r.running && r.people.length + did.length + (cover ? 1 : 0) < 4 ? PLANT : "";
-  return `<div class="stand">${pile.replace("<span", '<span aria-hidden="true"')}${faces(r.people, false, cover ? 3 : 5)}${cover ? coverHTML(cover) : ""}${things}${plant}</div>`;
+  const plant = r.running && !r.photos.length && r.people.length + did.length + (cover ? 1 : 0) < 4 ? PLANT : "";
+  return `<div class="stand${r.photos.length ? " long" : ""}">${pile.replace("<span", '<span aria-hidden="true"')}${faces(r.people, false, cover ? 3 : 5)}${cover ? coverHTML(cover) : ""}${things}${plant}${r.photos.length ? `<span class="prints">${prints(r.photos, tz)}</span>` : ""}</div>`;
 }
 
 function shelfHTML(r: Row, tz: string, open: Set<string>, cover: Cover | null): string {
   const marks = r.marks.length ? `<div class="marks">${r.marks.map((m) => markHTML(m, tz, open)).join("")}</div>` : "";
   const ms = r.end - r.start;
+  // photos from when nothing was on stand on a bare board
+  if (r.kind !== "did" && r.photos.length) return `<li class="shelf">${standing(r, null, tz)}<div class="under"><div class="board"></div><p class="sd">${clock(r.photos[0].ts, tz)}${r.photos[0].words ? ` · ${esc(r.photos[0].words)}` : ""}</p>${marks}</div></li>`;
   if (r.kind === "quiet") return `<li class="shelf bare"><p class="sq">${clock(r.start, tz)} · nothing in particular · ${dur(ms)}</p>${marks}</li>`;
   if (r.kind === "alone") return `<li class="shelf bare">${marks}</li>`;
   // called by a film's or a game's name, all its activities go on the line below
@@ -42,7 +45,7 @@ function shelfHTML(r: Row, tz: string, open: Set<string>, cover: Cover | null): 
   const kind = cover ? names.join(" + ") : names[0] && names[0] !== r.name ? names[0] : "";
   const line = [kind, clock(r.start, tz), dur(ms) + (r.running ? " so far" : ""), r.people.map((p) => p.name).join(", "), r.context ? [r.context.emoji, r.context.name].filter(Boolean).join(" ") : ""].filter(Boolean).join(" · ");
   const place = r.place ? `<span class="at" style="--h:${hue(r.place.name)}">${r.place.emoji ? `<i aria-hidden="true">${esc(r.place.emoji)}</i>` : ""}${esc(r.place.name)}</span>` : "";
-  return `<li class="shelf${r.running ? " running" : ""}">${standing(r, cover)}<div class="under"><div class="board" style="--lit:${lit(ms)}%"><i></i></div>
+  return `<li class="shelf${r.running ? " running" : ""}">${standing(r, cover, tz)}<div class="under"><div class="board" style="--lit:${lit(ms)}%"><i></i></div>
     <div class="sname"><b>${esc(title)}</b>${place}</div><p class="sd">${esc(line)}</p>${marks}</div></li>`;
 }
 

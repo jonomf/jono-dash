@@ -36,6 +36,12 @@ html[data-look=dark] .plant :is(.l0,.l1,.l2){stroke:#d9cbb2;stroke-opacity:.35;s
 html[data-look=dark] .plant .l0{fill:#222d26}html[data-look=dark] .plant .l1{fill:#1a231e}html[data-look=dark] .plant .l2{fill:#2d3a32}
 html[data-look=dark] .plant .st{stroke:#34352c}html[data-look=dark] .plant .pot{fill:#212324;stroke:none}
 
+/* his photos: prints with a white edge, next to the rest while there's room, else on a small shelf of their own above */
+.stand.long{flex-wrap:wrap-reverse;align-items:flex-start;row-gap:20px}
+.prints{display:flex;gap:10px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:8px 4px 0;margin:-8px -4px 0;border-bottom:1.5px solid var(--faint)}
+.prints::-webkit-scrollbar{display:none}
+.stand.long .bits{border-bottom:1.5px solid var(--faint)}
+
 /* the board */
 .under{align-self:start}
 .board{height:8px;position:relative;background:linear-gradient(var(--faint),var(--faint)) 0 0/100% 1.5px no-repeat}
