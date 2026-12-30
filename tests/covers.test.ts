@@ -52,12 +52,12 @@ test("only plain picture paths make an address", () => {
 });
 
 test("a cover stands on its shelf, its title escaped", () => {
-  const r: Row = { id: "e", start: 0, end: 3_600_000, running: false, kind: "did", name: "<b>Quest", acts: [{ name: "Game", emoji: "🎮" }], people: [], place: null, context: null, marks: [] };
+  const r: Row = { id: "e", start: 0, end: 3_600_000, running: false, kind: "did", name: "<b>Quest", acts: [{ name: "Game", emoji: "🎮" }], people: [], place: null, context: null, marks: [], photos: [] };
   const html = shelvesHTML([r], "UTC", new Set(), null, (x) => coverOf(x, shelf, DAY));
   assert.match(html, /class="cover game"[^>]*><span>&lt;b&gt;Quest<\/span><\/span>/);
 });
 
 test("a shelf with a cover is called by its name, its activities on the line below", () => {
-  const r: Row = { id: "e", start: 0, end: 3_600_000, running: false, kind: "did", name: "Paper Moonship", acts: [{ name: "Family", emoji: "🎈" }, { name: "Watch", emoji: "📺" }], people: [], place: null, context: null, marks: [] };
+  const r: Row = { id: "e", start: 0, end: 3_600_000, running: false, kind: "did", name: "Paper Moonship", acts: [{ name: "Family", emoji: "🎈" }, { name: "Watch", emoji: "📺" }], people: [], place: null, context: null, marks: [], photos: [] };
   assert.match(shelvesHTML([r], "UTC", new Set(), null, (x) => coverOf(x, shelf, DAY)), /<b>Paper Moonship<\/b>.*<p class="sd">Family \+ Watch · /);
 });

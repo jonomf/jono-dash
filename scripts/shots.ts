@@ -178,8 +178,15 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     entry(41, 23, la9(16), { title: "Star Quest and the Very Long Name" }), entry(42, 22, la9(17), { title: "Invented Tides" }),
     entry(43, 20, la9(19), { title: "Paper Moonship", extras: [id("a", 21), id("a", 24)], links: [id("l", 1), id("l", 2), id("l", 3), id("l", 4)] }), entry(44, "idle", la9(22)),
     ...[9, 24, 5].map((a, i) => ({ k: "moment", id: id("n", 40 + i), v: v++, dev: "ph-test01", ts: la9(20, i * 9), kind: "event", title: "", text: "", mood: null, entry: null, tags: [], refs: [["activity", id("a", a)]], src: null })));
+  // his photos, invented: two on the movie's shelf, one from when nothing was on
+  const photo = (n: number, ts: number, w: number, h: number, p: string, t = "") => ({ k: "doc", id: `jonodash:doc:photos/p${n}`, v: v++, dev: "ph-test01", c: { ts, w, h, m: "webp", p, ...(t ? { t } : {}) } });
+  const WIDE = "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";
+  const TALL = "UklGRtAEAABXRUJQVlA4IMQEAABQKgCdASrwAEABPsFgrlAnpaSiovcYwPAYCWVu4XEw2KCa756fmLekZsCyCQ1/APMA/U3rh+YDz//TH///T/yVLIJvI++P0Yj4bRj2A7QG6EFS5AX7HQAZAh6Hu3aeHSsCFICPIkppPaIzpt4fE0ntD7r7DYLP3nR+rsWMyzyU0ntDmV5/e5MsFgVrY4ZgofdfZ/eiU9uJR+l0rQ+6+FL6v65+okb0GwFwSmP5DuvtIv1ISxG9qklNJ4BynEDj2WYlbvxEw9faH0RgQULqc+zDDehnK7LrVzntD548S/Vk/QJVNVh+XtpwFcsmzCVicloXU6DWKIdj76njJKNfP5Wbq+kMv1ZPs9T4iTVUVtxAn9NJRrHMb2h919wTqPExQ+JpPaH3X2h919ofdfaH3X2h919u38PiaT2hzh/qZh1hSe051fVMw6wpPac62lvL13X2h919ofdfaH3GAAD+/Ie367kORvuwcoVfzqgM1ASUAA+IB4u9g04ABIrOABZ726bI0xkKnnlcsGgGZnDFtDc6YJh/vgk7NQK0WTIti4XmwaBBTWAhqg9wvpYLEydVZFJpZ0ekXMZSfqcYgHtwXTCHBT9ajWHzdqP7/aFkCwrgbhEk+rGnlQ7vHDXwL+ACeOSWF+3w9RKZErKjwuQAs0Ix/KcFQhpU9J+JEcb7/1POCuZWAEyiuv5up4IZjBc7gUw64rmWBHs8tA/Zk++VBcPaAD3nopRYTDjdcZwQw8QwNjEpmWqu9rtnknC9E0Ye7Vc8j3n2RBFxvB/cjU0mp56Xt833fkF4ikBieufum5zauxMaT1kCz707EW4gsV4DplpFl+4xVzWpEmQaUMJGurVmrcjN1/XYdY07DFcZ4nEGJYJpY0qt9T+jYiYp4XR50QPYrH7oUeQmTNyK9m6uq14LsWw97XbPrfaxrrXguxbfq4U794fXEgl1mE1v3hnerErV90K/GdR7XUIWt2/sbgXJPNkn2DbS715XU1D2l9PE9yj6CXD0Urab/X+BCJ0xeiFupBZt9W0/mGihd86A+zX6/2W9a8LPCTrA6ExmbapHodPIBK5XU1eQERCTjofX3NA3gImmmL8K4xJaU2ztG895pqmshqGPgGLuVUuOpHeF97KOoB7446DDnxpRQzcjQ7whClpLUD3d8azkpQePLLImQN8fyrmmVzKKygij4Av70XTFI9PG8H295G9m6uq14LsWw97XbPrfaxrrXguxbfq4U794fXEgl1mE1v3hnerErV90K/GdR6sBA3vKof+79WmT/xIbBb6uA2xrtQZtSxIay9DvCG+EYfArHl/hAdJGxrfhA8GUgFiBy/POiB5+VY4+oMb+YjR1vPzPIVSyGihUmk1PPS9vm+78gvEUgMT1tubVsxv6IMwgaOa2xSOHYUgYV7CXzYBVLrnD1MOFiSj0UKQwbnO3AarLjXbANwtunmm+mCdFTEysomu1C8NyNJDE9lpJHeia+SXuwO6fc8o88mBEq9ALQ5YG0H+11RTrYVHLqInb69fOGs0UADzp1AMcrYAynuwFB+3uPv/0MVNmHKSfJXElcQ5SE75mRJS6bg2uh9kQQUsx0cM3Eq7L8bSj5wZG7XhK8839tGa3CR2AKAAAAA==";
+  LOG.push(photo(1, la9(19, 30), 320, 240, WIDE, "Pretend movie night"), photo(2, la9(20, 30), 240, 320, TALL), photo(3, la9(22, 40), 240, 320, TALL, "Pretend stars"),
+    { k: "doc", id: "jonodash:doc:photos/p1/full", v: v++, dev: "ph-test01", c: { ts: la9(19, 30), f: "pretend-file-0001" } });
   for (const size of sizes) for (const look of ["light", "dark"]) {
-    const { ctx, page, errors } = await open(size, look, "fog", true, false, "day.html#d=2026-06-09&v=shelves");
+    const pushed: any[] = [];
+    const { ctx, page, errors } = await open(size, look, "fog", true, false, "day.html#d=2026-06-09&v=shelves", pushed);
     const tag = `covers-${size.name}-${look}`;
     await page.waitForSelector(".cover.watch img");
     if (!(await page.$$eval(".stand .pic img", (els) => els.length === 1 && (els[0] as HTMLImageElement).naturalWidth === 96))) problems.push(`${tag}: the picture isn't there`);
@@ -190,6 +197,23 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     if (out) problems.push(`${tag}: ${out} shelves hold more than fits`);
     await page.addStyleTag({ content: "#story{max-height:none!important}" });
     await page.locator(".cal-host").screenshot({ path: `${OUT}/${tag}.png` });
+    const n = await page.$$eval(".print img", (els) => els.filter((e) => (e as HTMLImageElement).naturalWidth > 0).length);
+    if (n !== 3) problems.push(`${tag}: ${n} photos of 3`);
+    await page.locator('[data-shot="p1"]').click();
+    await page.waitForSelector("#shot[open] img");
+    if ((await page.getAttribute("#shot a", "href")) !== "https://drive.google.com/file/d/pretend-file-0001/view") problems.push(`${tag}: no way to the full photo`);
+    await page.screenshot({ path: `${OUT}/photo-${size.name}-${look}.png` });
+    await page.click("#shot [data-off]");
+    if (!(await page.isVisible("#shot"))) problems.push(`${tag}: taken off without asking`);
+    await page.click("#shot [data-off]");
+    await page.waitForFunction(() => document.querySelectorAll(".print").length === 2);
+    await page.waitForTimeout(300);
+    const gone = pushed.filter((r) => r.del).map((r) => r.id).join(" ");
+    if (gone !== "jonodash:doc:photos/p1 jonodash:doc:photos/p1/full") problems.push(`${tag}: took off "${gone}"`);
+    // what the pages save goes into the log: the next one starts with it back
+    for (let i = LOG.length - 1; i >= 0; i--) if (pushed.includes(LOG[i])) LOG.splice(i, 1);
+    await page.click('[data-view="timeline"]');
+    if ((await page.$$(".shots .print")).length !== 2) problems.push(`${tag}: the timeline hasn't got the photos`);
     problems.push(...errors.map((e) => `${tag}: ${e}`));
     await ctx.close();
   }

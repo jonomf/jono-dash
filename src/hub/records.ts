@@ -187,9 +187,13 @@ export function merge(records: Records, incoming: unknown[]): Records {
   return out;
 }
 
-/** Without the moments from before the last week. Also used between pages: a first read passes years of them. */
+/** Without the moments and photos from before the last week. Also used between pages: a first read passes years of them. */
 export function dropOldMoments(records: Records, now: number): Records {
-  return Object.fromEntries(Object.entries(records).filter(([, r]) => r.k !== "moment" || (r as MomentRec).ts > now - KEEP_ENTRY_MS));
+  const since = now - KEEP_ENTRY_MS;
+  // (a photo goes with the day it's on; the hub and Drive keep them all)
+  const old = (r: Rec) => r.k === "moment" ? !((r as MomentRec).ts > since)
+    : r.k === "doc" && r.id.startsWith("jonodash:doc:photos/") && !((r.del ? r.v : Number((r as DocRec).c?.ts)) > since);
+  return Object.fromEntries(Object.entries(records).filter(([, r]) => !old(r)));
 }
 
 /**

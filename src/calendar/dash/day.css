@@ -72,3 +72,14 @@ button.mark.open{align-items:flex-start}
 .open .mw{white-space:pre-wrap;overflow-wrap:anywhere}
 .dots{flex:none;background:var(--soft);border-radius:99px;padding:0 10px;font-weight:700;line-height:22px}
 #totals h2{margin-bottom:4px}
+
+/* his photos */
+.print{flex:none;height:88px;width:calc(88px * var(--w));padding:4px;border:0;background:#fff;border-radius:2px;box-shadow:0 2px 8px rgb(0 0 0/.35);cursor:pointer}
+.print img{display:block;width:100%;height:100%;object-fit:cover}
+.shots{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0}
+#shot{border:0;border-radius:var(--r);background:var(--panel);color:var(--ink);padding:14px;max-width:min(92vw,560px);max-height:92dvh;overflow:auto;box-shadow:0 12px 50px rgb(0 0 0/.5)}
+#shot::backdrop{background:rgb(0 0 0/.65)}
+#shot img{display:block;width:min(100%,560px);height:auto;max-height:66dvh;object-fit:contain;border-radius:3px;margin:0 auto}
+#shot p{margin:10px 0}
+#shot .when{color:var(--mut)}
+#shot .fine:empty{display:none}

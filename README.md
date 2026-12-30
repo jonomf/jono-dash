@@ -28,7 +28,8 @@ hours. The glowing end is now, and the bare board under it is the next planned s
 A movie, show, book or audiobook called by its name stands there as its cover, when it's on the Movies or Books page (nothing
 else is asked for it); otherwise, and for games, its title stands in.
 People show their picture from Flick, which the phone puts in your hub (Now → Settings → Hub → People's pictures); it's never in
-this repo or its site.
+this repo or its site. Photos you share to Now on the phone stand on the shelf of what was on when they were taken: tap one to
+open it, get the full one from your Drive, or take it off.
 
 Tap the timeline strip in Now or Plan for the **day page** (`day.html`): what was planned next to
 what was done, for a day or a week, in any time zone. It's drawn by the shared calendar component
