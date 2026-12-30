@@ -1,9 +1,11 @@
 // A day as its timeline tells it, the same as the phone's day panel (DayStory.kt in now-widget): oldest
 // first, a row for each thing done, and under it what was noted along the way. Pure.
 import type { ActRec, EntryRec, LinkRec, MomentRec, MoodRec, Rec, Records, TagRec, TrackerRec } from "../hub/records.ts";
+import { photoOf } from "./photos.ts";
 import { actOf, argbCss, entries, entryName } from "./now.ts";
 
-export interface Thing { name: string; emoji: string }
+/** `photo`: a person's picture, when the hub has one (logic/photos.ts). */
+export interface Thing { name: string; emoji: string; photo?: string }
 /** Something at one moment that didn't change what was on. `feeling`: also shown on its row. */
 export interface Mark { id: string; ts: number; emoji: string; words: string; note: string; people: Thing[]; feeling: boolean; event: boolean }
 export interface Row {
@@ -23,11 +25,16 @@ const live = <T extends Rec>(r: Records, id: string | null | undefined, k: strin
 };
 const some = <T>(xs: (T | undefined)[]): T[] => xs.filter((x): x is T => x !== undefined);
 const thing = (l: LinkRec): Thing => ({ name: l.title, emoji: l.emoji ?? "" });
+/** A person, with their picture if there is one. */
+export function person(r: Records, l: LinkRec): Thing {
+  const photo = photoOf(r, l.title);
+  return photo ? { ...thing(l), photo } : thing(l);
+}
 /** A copy saved before links were kept has none, until the next sync reads the log again. */
 const linksOf = (e: EntryRec): string[] => e.links ?? [];
 const actThing = (a: ActRec): Thing => ({ name: a.name, emoji: a.emoji });
 const label = (t: { name: string; emoji: string }) => [t.emoji, t.name].filter(Boolean).join(" ");
-const people = (r: Records, ids: string[]) => some(ids.map((id) => live<LinkRec>(r, id, "link"))).filter((l) => l.kind === "person").map(thing);
+const people = (r: Records, ids: string[]) => some(ids.map((id) => live<LinkRec>(r, id, "link"))).filter((l) => l.kind === "person").map((l) => person(r, l));
 
 export function mark(r: Records, m: MomentRec): Mark {
   const base = { id: m.id, ts: m.ts, note: m.text.trim(), feeling: false, event: false };

@@ -123,6 +123,8 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     entry(6, 3, la(12, 20), { links: [id("l", 1), id("l", 2), id("l", 3), id("l", 4)] }),
     moment(11, la(9, 40), { kind: "feeling", mood: id("o", 2), tags: [id("t", 1)] }), moment(12, la(10, 5), { text: "An invented note that is long enough to be cut off at the end of the line, so that it has to be opened.\nSecond line." }),
     moment(13, la(14, 20), { kind: "event", text: "Asked about the pretend tickets", refs: [["activity", id("a", 9)], ["link", id("l", 3)]] }));
+  // an invented picture for one of them
+  LOG.push({ k: "doc", id: "jonodash:doc:faces/0123456789abcdef", v: v++, dev: "ph-test01", c: { n: "Ana Pretend", m: "webp", p: "UklGRr4BAABXRUJQVlA4ILIBAABQDACdASpgAGAAPrVSpUqnJSQhq5dqcOAWiUAaaxYJcfmcLs5Tttrszp4MNCYsVsXi41JcJhibHjN4oLsGsT2zphafh0rr1rz4aJ7ra1zKpCv0liShLsMuJOsxi9H6C2w2zh7PESMl+zPjgAD+592fpyrICY0N1ks2twwhQnJ8zbU/419HHsH6RnY5Z3xBfPe1klXzm57WebeEv2Ppvsl4tdX21Ar2n+k4uVtrdCS2dLYVEgyuySuHbr22MDMmAvZTi6zPjxpctRBkU8fgUxEz1hAyS2dRWlCp/vBN/dpDKQzAdfJIY/vZrD+SU5ecG+uRhVR60L74ZGkiG7rfe6GwaFqPW+V8APwoRFno45YoNKUJ09AeAADD0QyCySVsRoTHlS351mrPOambqCdJo6gABGbzD0aRzQvIAA5E0XdkAH4IEJKI8AAmnXYDf+Zxh9VfF5ggqIgAjaRLokKbTgWZV9RUrshzoc7vPDjAPxCMW/t/+492agVSf1lXvjFF2+YNkXj2d9OI2pnzWOvXnCdEMk4wSjPLKsWNfL2i4vPK2XatcU6+J4g+1uHKegVG4AAAAA==" } });
   for (const size of sizes) for (const [theme, look] of [["fog", "light"], ["panel", "dark"], ["canopy", "light"]]) {
     const { ctx, page, errors } = await open(size, look, theme, true, false, "day.html#v=timeline");
     const tag = `timeline-${size.name}-${theme}`;
@@ -180,6 +182,7 @@ for (const size of sizes) for (const theme of themes) for (const look of ["light
     const { ctx, page, errors } = await open(size, look, "fog", true, false, "day.html#d=2026-06-09&v=shelves");
     const tag = `covers-${size.name}-${look}`;
     await page.waitForSelector(".cover.watch img");
+    if (!(await page.$$eval(".stand .pic img", (els) => els.length === 1 && (els[0] as HTMLImageElement).naturalWidth === 96))) problems.push(`${tag}: the picture isn't there`);
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>(".cover img")].every((i) => i.complete && i.naturalWidth > 0));
     const got = await page.$$eval(".cover", (els) => els.map((e) => `${e.classList[1]}${e.querySelector("img") ? "+" : ""}`).join(" "));
     if (got !== "game listen+ watch+") problems.push(`${tag}: covers are "${got}"`);
