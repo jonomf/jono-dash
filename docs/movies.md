@@ -18,6 +18,13 @@ A movie on a ranked list has its place in `nth: {<list>: <number>}`; the page sh
 
 Shapes (`MovieList`, `Facts`, `MovieFields`) are in `src/logic/movies.ts`.
 
+## In Obsidian
+
+Now on the phone keeps these in step with the two movie notes in the vault, both ways (its README, "Movies, both ways"; the
+rules are in now-widget's `core/MovieNotes.kt`). Nothing here has to do anything for it: what's changed in the notes comes in as
+`movie` records like any other device's, and it reads the ones made here. A movie that came from a note can have `src`, the
+note's name, in `c`.
+
 ## The movies file
 
 `{kind: "jono-movies", list, facts?, changes?}`, loaded on the Movies page. Loading another one replaces the list and
